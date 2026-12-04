@@ -1,0 +1,136 @@
+# Manual deployment. Never runs on its own: someone has to start it from the
+# Actions tab, and prod/platform also need an approval from a required
+# reviewer on the GitHub environment (see docs/RUNBOOK.md, steps 10 and 11).
+#
+# Two identities keep rights small:
+#   plan  job -> repository variable AZURE_CLIENT_ID (read-only app)
+#   apply job -> environment variable AZURE_CLIENT_ID (deploy app),
+#                which overrides the repository value inside the environment.
+
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      root:
+        description: Which root to deploy
+        type: choice
+        options: [platform, dev, prod]
+        required: true
+
+permissions:
+  contents: read
+
+# Never run two deployments of the same root at once.
+concurrency:
+  group: deploy-${{ inputs.root }}
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: "1.17.3"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  ARM_USE_OIDC: "true"
+  TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+  TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+  TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+  TF_VAR_owner: ${{ vars.LZ_OWNER }}
+  TF_VAR_cost_centre: ${{ vars.LZ_COST_CENTRE }}
+  TF_VAR_budget_contact_emails: ${{ vars.LZ_BUDGET_EMAILS }}
+
+jobs:
+  plan:
+    name: Plan ${{ inputs.root }}
+    if: github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: envs/${{ inputs.root }}
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TFSTATE_CONTAINER}" \
+            -backend-config="key=${{ inputs.root }}.tfstate"
+
+      - name: terraform plan
+        run: |
+          terraform plan -lock-timeout=5m -out=tfplan
+          {
+            echo "### Plan: ${{ inputs.root }}"
+            echo '```'
+            terraform show -no-color tfplan | head -c 60000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The reviewer approves exactly this plan; apply uses the same file.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tfplan-${{ inputs.root }}
+          path: |
+            envs/${{ inputs.root }}/tfplan
+            envs/${{ inputs.root }}/.terraform.lock.hcl
+          retention-days: 1
+          include-hidden-files: true
+
+  apply:
+    name: Apply ${{ inputs.root }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Required reviewers on this environment pause the job until approved.
+    environment: ${{ inputs.root }}
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: envs/${{ inputs.root }}
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: tfplan-${{ inputs.root }}
+          path: envs/${{ inputs.root }}
+
+      - name: terraform init
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TFSTATE_CONTAINER}" \
+            -backend-config="key=${{ inputs.root }}.tfstate"
+
+      - name: terraform apply
+        run: terraform apply -lock-timeout=5m tfplan
