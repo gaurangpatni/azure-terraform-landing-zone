@@ -1,0 +1,44 @@
+# Terraform working directories and plugin caches
+.terraform/
+.terraform.d/
+
+# State is remote (Azure Storage). Never commit local state or backups.
+*.tfstate
+*.tfstate.*
+
+# Saved plans can contain sensitive values
+tfplan
+*.tfplan
+plan.txt
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Variable files hold environment-specific values. Only examples are committed.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Local override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI config
+.terraformrc
+terraform.rc
+
+# Lock files: committed for envs/* (fixes provider versions and hashes for
+# real deployments). Not committed for reusable modules, which callers lock.
+modules/**/.terraform.lock.hcl
+
+# Diagram previews rendered locally by docs/diagrams/build_diagrams.py --preview
+docs/diagrams/preview/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+__pycache__/
