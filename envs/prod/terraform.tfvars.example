@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+# In GitHub Actions the same values come from repository variables
+# (LZ_OWNER, LZ_COST_CENTRE); see docs/RUNBOOK.md.
+
+owner       = "prod-app-team"
+cost_centre = "CC-0000"
+
+# Set to the platform output firewall_private_ip after enabling the firewall.
+# hub_firewall_private_ip = "10.0.0.4"

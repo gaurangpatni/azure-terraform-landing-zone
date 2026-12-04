@@ -1,0 +1,267 @@
+# Checks every change to the Terraform code.
+#
+# Jobs 1-5 need no Azure access and run on every push and pull request.
+# Job 6 (plan) runs only when the repository variables for Azure OIDC are set
+# (see docs/RUNBOOK.md, steps 9 and 10). Without them it is skipped and the workflow
+# still passes.
+
+name: terraform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default. Jobs that need more ask for it.
+permissions:
+  contents: read
+
+# One run per branch or PR. A new push to a PR cancels the older run;
+# runs on main are never cancelled mid-way.
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TF_VERSION: "1.17.3"
+  TFLINT_VERSION: "v0.66.0"
+  CHECKOV_VERSION: "3.4.14"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: Validate (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - modules/naming
+          - modules/network-hub
+          - modules/network-spoke
+          - modules/key-vault
+          - modules/log-analytics
+          - modules/policy
+          - modules/budget
+          - envs/platform
+          - envs/dev
+          - envs/prod
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # -backend=false: no state, no Azure login. Downloads providers only.
+      - name: terraform init
+        run: terraform init -backend=false
+
+      - name: terraform validate
+        run: terraform validate
+
+  test:
+    name: Test (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - naming
+          - network-hub
+          - network-spoke
+          - key-vault
+          - log-analytics
+          - policy
+          - budget
+    defaults:
+      run:
+        working-directory: modules/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: terraform init -backend=false
+
+      # Tests use mock_provider "azurerm", so they plan against fake data
+      # and never call Azure.
+      - name: terraform test
+        run: terraform test -verbose
+
+  tflint:
+    name: TFLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+          cache: true
+
+      - name: tflint --init
+        run: tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
+        env:
+          # Avoids GitHub API rate limits when downloading the azurerm ruleset.
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: tflint
+        run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
+
+  checkov:
+    name: Checkov
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Pinned version so a new Checkov release cannot turn main red overnight.
+      - name: Install Checkov
+        run: pip install "checkov==${CHECKOV_VERSION}"
+
+      # Fails the job on any finding. Justified exceptions are inline
+      # `#checkov:skip=` comments next to the resource, with the reason.
+      - name: checkov
+        run: checkov --directory . --framework terraform --compact --quiet
+
+  plan:
+    name: Plan (${{ matrix.root }})
+    needs: [fmt, validate, test, tflint, checkov]
+    # Runs only when Azure OIDC is configured, and never for PRs from forks
+    # (they cannot get an OIDC token for this repository).
+    if: >-
+      vars.AZURE_CLIENT_ID != '' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # request the OIDC token; no client secret exists
+      pull-requests: write # post the plan as a PR comment
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        root: [platform, dev, prod]
+    defaults:
+      run:
+        working-directory: envs/${{ matrix.root }}
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+      TF_VAR_owner: ${{ vars.LZ_OWNER }}
+      TF_VAR_cost_centre: ${{ vars.LZ_COST_CENTRE }}
+      TF_VAR_budget_contact_emails: ${{ vars.LZ_BUDGET_EMAILS }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # Passwordless sign-in: GitHub issues a short-lived OIDC token and
+      # Entra ID trusts it through a federated credential on the app.
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: terraform init
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
+            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
+            -backend-config="container_name=${TFSTATE_CONTAINER}" \
+            -backend-config="key=${{ matrix.root }}.tfstate"
+
+      - name: terraform plan
+        run: |
+          terraform plan -lock-timeout=5m -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Add plan to job summary
+        run: |
+          {
+            echo "### Plan: ${{ matrix.root }}"
+            echo '```'
+            head -c 60000 plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment plan on pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v9
+        env:
+          ROOT: ${{ matrix.root }}
+        with:
+          script: |
+            const fs = require('fs');
+            const root = process.env.ROOT;
+            const marker = `<!-- terraform-plan:${root} -->`;
+            let plan = fs.readFileSync(`envs/${root}/plan.txt`, 'utf8');
+            if (plan.length > 60000) {
+              plan = plan.slice(0, 60000) + '\n... truncated, see the job summary ...';
+            }
+            const body = `${marker}\n#### Terraform plan: \`${root}\`\n\n<details><summary>Show plan</summary>\n\n\`\`\`\n${plan}\n\`\`\`\n\n</details>\n\n_Commit ${context.sha.substring(0, 7)}, run ${context.runId}_`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(c => c.body && c.body.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d"><title id="t">Solution: every change goes through a pull request</title><desc id="d">An engineer changes Terraform code and opens a pull request. Automated checks run: fmt, validate, unit tests, TFLint, Checkov and a plan. A reviewer approves, the change merges, and a manual, approval-gated deploy applies the same modules to dev and prod.</desc><style>.s{font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}@media (prefers-reduced-motion: reduce){.motion{display:none;}}</style><defs><marker id="arrow-7D8590" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7D8590"/></marker><marker id="arrow-A371F7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#A371F7"/></marker></defs><rect width="1200" height="640" rx="14" fill="#0D1117" stroke="#30363D"/><text x="40" y="44" class="s" font-size="12" font-weight="700" fill="#2F81F7" text-anchor="start">SCENARIO · WITH THIS REPOSITORY</text>
+<text x="40" y="72" class="s" font-size="22" font-weight="700" fill="#E6EDF3" text-anchor="start">One reviewed path from change to environment</text>
+<text x="40" y="96" class="s" font-size="13.5" font-weight="400" fill="#7D8590" text-anchor="start">Same modules for dev and prod. Nothing reaches an environment without passing the gates.</text>
+<rect x="40" y="140" width="150" height="130" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(103,158) scale(1.0)" fill="none" stroke="#2F81F7" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="M2 26 C2 17 22 17 22 26"/></g>
+<text x="115.0" y="210" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Engineer</text>
+<text x="115.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">edits .tf code</text>
+<text x="115.0" y="250" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">in a branch</text>
+<rect x="220" y="140" width="150" height="130" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(283,156)" fill="none" stroke="#2F81F7" stroke-width="1.8"><circle cx="5" cy="4" r="3"/><circle cx="5" cy="22" r="3"/><circle cx="19" cy="9" r="3"/><path d="M5 7 V19 M19 12 C19 17 5 15 5 19"/></g>
+<text x="295.0" y="210" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Pull request</text>
+<text x="295.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">to main</text>
+<text x="295.0" y="250" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">template + checklist</text>
+<rect x="800" y="140" width="170" height="130" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(885.0,171)"><circle r="12" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-5.4 0 l3.5999999999999996 4.199999999999999 l7.199999999999999 -8.399999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="885.0" y="210" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Review</text>
+<text x="885.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">1 approving review</text>
+<text x="885.0" y="250" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">reads the plan comment</text>
+<rect x="1030" y="140" width="130" height="130" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(1083.0,156)" fill="none" stroke="#A371F7" stroke-width="1.8"><circle cx="5" cy="4" r="3"/><circle cx="5" cy="22" r="3"/><circle cx="19" cy="9" r="3"/><path d="M5 7 V19 M19 12 C19 17 5 15 5 19"/></g>
+<text x="1095.0" y="210" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Merge</text>
+<text x="1095.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">only when all</text>
+<text x="1095.0" y="250" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">checks are green</text>
+<rect x="400" y="118" width="330" height="174" rx="10" fill="#0D1117" stroke="#2F81F7" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="416" y="142" class="s" font-size="13" font-weight="700" fill="#2F81F7" text-anchor="start">Automated checks  ·  terraform.yml</text>
+<rect x="414" y="162" width="96" height="44" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="462" y="189" class="m" font-size="13" font-weight="600" fill="#E6EDF3" text-anchor="middle">fmt</text>
+<rect x="518" y="162" width="96" height="44" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="566" y="189" class="m" font-size="13" font-weight="600" fill="#E6EDF3" text-anchor="middle">validate</text>
+<rect x="622" y="162" width="96" height="44" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="670" y="189" class="m" font-size="13" font-weight="600" fill="#E6EDF3" text-anchor="middle">test</text>
+<rect x="414" y="222" width="96" height="44" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="462" y="249" class="m" font-size="13" font-weight="600" fill="#E6EDF3" text-anchor="middle">TFLint</text>
+<rect x="518" y="222" width="96" height="44" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="566" y="249" class="m" font-size="13" font-weight="600" fill="#E6EDF3" text-anchor="middle">Checkov</text>
+<rect x="622" y="222" width="96" height="44" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="670" y="249" class="m" font-size="13" font-weight="600" fill="#E6EDF3" text-anchor="middle">plan</text>
+<text x="565.0" y="282" class="s" font-size="11.5" font-weight="400" fill="#7D8590" text-anchor="middle">plan runs when Azure OIDC is configured</text>
+<path d="M190 205.0 H218" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M370 205.0 H398" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M730 205.0 H798" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M970 205.0 H1028" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="754" y="194.0" width="22" height="22" transform="rotate(45 765 205.0)" fill="#0D1117" stroke="#D29922" stroke-width="1.8"/>
+<g transform="translate(758,196.0) scale(0.62)" fill="none" stroke="#D29922" stroke-width="1.8"><rect x="2" y="10" width="18" height="13" rx="2"/><path d="M6 10 V6 C6 1 16 1 16 6 V10"/><circle cx="11" cy="16.5" r="1.6" fill="#D29922"/></g>
+<text x="765" y="235.0" class="s" font-size="11.5" font-weight="600" fill="#D29922" text-anchor="middle">all green</text>
+<rect x="989" y="194.0" width="22" height="22" transform="rotate(45 1000 205.0)" fill="#0D1117" stroke="#D29922" stroke-width="1.8"/>
+<g transform="translate(993,196.0) scale(0.62)" fill="none" stroke="#D29922" stroke-width="1.8"><rect x="2" y="10" width="18" height="13" rx="2"/><path d="M6 10 V6 C6 1 16 1 16 6 V10"/><circle cx="11" cy="16.5" r="1.6" fill="#D29922"/></g>
+<text x="1000" y="235.0" class="s" font-size="11.5" font-weight="600" fill="#D29922" text-anchor="middle">approved</text>
+<rect x="40" y="370" width="470" height="230" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="58" y="398" class="s" font-size="14" font-weight="700" fill="#E6EDF3" text-anchor="start">modules/  ·  one module per concern</text>
+<rect x="58" y="416" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="127.0" y="436.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">naming</text>
+<rect x="206" y="416" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="275.0" y="436.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">network-hub</text>
+<rect x="354" y="416" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="423.0" y="436.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">network-spoke</text>
+<rect x="58" y="462" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="127.0" y="482.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">key-vault</text>
+<rect x="206" y="462" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="275.0" y="482.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">log-analytics</text>
+<rect x="354" y="462" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="423.0" y="482.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">policy</text>
+<rect x="58" y="508" width="138" height="32" rx="16.0" fill="#A371F7" fill-opacity="0.16" stroke="#A371F7" stroke-width="1.2"/>
+<text x="127.0" y="528.32" class="m" font-size="12" font-weight="600" fill="#A371F7" text-anchor="middle">budget</text>
+<text x="58" y="582" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">each with variables, validation, outputs, README and tests</text>
+<rect x="590" y="420" width="190" height="130" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(673.0,436) scale(1.0)" fill="none" stroke="#2F81F7" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 1 V5 M12 19 V23 M1 12 H5 M19 12 H23 M4.2 4.2 L7 7 M17 17 L19.8 19.8 M4.2 19.8 L7 17 M17 7 L19.8 4.2"/></g>
+<text x="685.0" y="484" class="m" font-size="14.5" font-weight="600" fill="#E6EDF3" text-anchor="middle">deploy.yml</text>
+<text x="685.0" y="506" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">started by a person</text>
+<text x="685.0" y="524" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">plan, then apply</text>
+<text x="685.0" y="542" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">the same saved plan</text>
+<rect x="880" y="380" width="280" height="96" rx="10" fill="#161B22" stroke="#3FB950" stroke-width="1.2"/>
+<g transform="translate(898,398) scale(0.9)" fill="none" stroke="#3FB950" stroke-width="1.8"><path d="M7 4 L1 12 L7 20 M21 4 L27 12 L21 20"/><circle cx="9" cy="12" r="1.6" fill="#3FB950"/><circle cx="14" cy="12" r="1.6" fill="#3FB950"/><circle cx="19" cy="12" r="1.6" fill="#3FB950"/></g>
+<text x="936" y="416" class="m" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="start">envs/dev</text>
+<text x="898" y="442" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">10.10.0.0/22 · 7-day soft delete</text>
+<text x="898" y="462" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">same modules, different sizes</text>
+<rect x="880" y="500" width="280" height="96" rx="10" fill="#161B22" stroke="#3FB950" stroke-width="1.2"/>
+<g transform="translate(898,518) scale(0.9)" fill="none" stroke="#3FB950" stroke-width="1.8"><path d="M7 4 L1 12 L7 20 M21 4 L27 12 L21 20"/><circle cx="9" cy="12" r="1.6" fill="#3FB950"/><circle cx="14" cy="12" r="1.6" fill="#3FB950"/><circle cx="19" cy="12" r="1.6" fill="#3FB950"/></g>
+<text x="936" y="536" class="m" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="start">envs/prod</text>
+<text x="898" y="562" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">10.20.0.0/20 · 90-day soft delete</text>
+<text x="898" y="582" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">same modules, different sizes</text>
+<path d="M1095 270 V330 H685 V418" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M780 460 C830 460 830 428 878 428" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M780 510 C830 510 830 548 878 548" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 485 H588" fill="none" stroke="#A371F7" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrow-A371F7)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="824" y="489" width="22" height="22" transform="rotate(45 835 500)" fill="#0D1117" stroke="#D29922" stroke-width="1.8"/>
+<g transform="translate(828,491) scale(0.62)" fill="none" stroke="#D29922" stroke-width="1.8"><rect x="2" y="10" width="18" height="13" rx="2"/><path d="M6 10 V6 C6 1 16 1 16 6 V10"/><circle cx="11" cy="16.5" r="1.6" fill="#D29922"/></g>
+<text x="835" y="530" class="s" font-size="11.5" font-weight="600" fill="#D29922" text-anchor="middle">prod reviewer</text>
+<g class="motion"><circle r="5" fill="#2F81F7"><animateMotion dur="12.0s" begin="0s" repeatCount="indefinite" path="M115 205.0 L565 205.0 L885 205.0 L1095 205.0 L1095 330 L685 330 L685 485 C830 485 830 548 1020 548" keyPoints="0;0.2217;0.2217;0.3793;0.3793;1" keyTimes="0;0.1;0.4;0.46;0.54;1" calcMode="linear"/></circle><circle r="11.0" fill="#2F81F7" opacity="0.18"><animateMotion dur="12.0s" begin="0s" repeatCount="indefinite" path="M115 205.0 L565 205.0 L885 205.0 L1095 205.0 L1095 330 L685 330 L685 485 C830 485 830 548 1020 548" keyPoints="0;0.2217;0.2217;0.3793;0.3793;1" keyTimes="0;0.1;0.4;0.46;0.54;1" calcMode="linear"/></circle></g>
+<rect class="motion" x="412" y="160" width="100" height="48" rx="9" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1099;0.11;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="516" y="160" width="100" height="48" rx="9" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1549;0.155;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="620" y="160" width="100" height="48" rx="9" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1999;0.2;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="412" y="220" width="100" height="48" rx="9" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2449;0.245;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="516" y="220" width="100" height="48" rx="9" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2899;0.29;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="620" y="220" width="100" height="48" rx="9" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.3349;0.335;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="798" y="138" width="174" height="134" rx="10" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4399;0.44;0.7;0.73;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="1028" y="138" width="134" height="134" rx="10" fill="none" stroke="#A371F7" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5499;0.55;0.72;0.75;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="878" y="378" width="284" height="100" rx="10" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.8499;0.85;0.99;0.9999;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="motion" x="878" y="498" width="284" height="100" rx="10" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.9199;0.92;0.99;0.9999;1" dur="12.0s" repeatCount="indefinite"/></rect></svg>
