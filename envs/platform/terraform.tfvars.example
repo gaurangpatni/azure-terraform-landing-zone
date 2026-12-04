@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+# In GitHub Actions the same values come from repository variables
+# (LZ_OWNER, LZ_COST_CENTRE, LZ_BUDGET_EMAILS); see docs/RUNBOOK.md.
+
+owner                 = "platform-team"
+cost_centre           = "CC-0000"
+budget_amount         = 100
+budget_contact_emails = ["platform-team@example.com"]
+
+# Cost-gated features. Both are billed per hour, even when idle.
+enable_firewall = false
+enable_bastion  = false
+
+# Start with false on an existing subscription to see what would be denied.
+policy_enforce = true

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d"><title id="t">Current state: environments built by hand</title><desc id="d">Three teams build Azure environments in the portal by hand. Each environment ends up different: overlapping address ranges, missing tags, public endpoints, and no record of who changed what.</desc><style>.s{font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}@media (prefers-reduced-motion: reduce){.motion{display:none;}}</style><defs><marker id="arrow-30363D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#30363D"/></marker></defs><rect width="1200" height="640" rx="14" fill="#0D1117" stroke="#30363D"/><text x="40" y="44" class="s" font-size="12" font-weight="700" fill="#2F81F7" text-anchor="start">SCENARIO · TODAY</text>
+<text x="40" y="72" class="s" font-size="22" font-weight="700" fill="#E6EDF3" text-anchor="start">Every team builds its own environment by hand</text>
+<text x="40" y="96" class="s" font-size="13.5" font-weight="400" fill="#7D8590" text-anchor="start">Same request, three different results. Problems are marked in red.</text>
+<rect x="40" y="140" width="220" height="80" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(58,164) scale(1.0)" fill="none" stroke="#7D8590" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="M2 26 C2 17 22 17 22 26"/></g>
+<text x="96" y="176" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="start">App team A</text>
+<text x="96" y="196" class="s" font-size="12.5" font-weight="400" fill="#7D8590" text-anchor="start">needs a dev environment</text>
+<rect x="40" y="250" width="220" height="80" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(58,274) scale(1.0)" fill="none" stroke="#7D8590" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="M2 26 C2 17 22 17 22 26"/></g>
+<text x="96" y="286" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="start">App team B</text>
+<text x="96" y="306" class="s" font-size="12.5" font-weight="400" fill="#7D8590" text-anchor="start">needs a test environment</text>
+<rect x="40" y="360" width="220" height="80" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(58,384) scale(1.0)" fill="none" stroke="#7D8590" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="M2 26 C2 17 22 17 22 26"/></g>
+<text x="96" y="396" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="start">Ops on call</text>
+<text x="96" y="416" class="s" font-size="12.5" font-weight="400" fill="#7D8590" text-anchor="start">fixes prod at 2 a.m.</text>
+<rect x="380" y="205" width="230" height="170" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(479,231) scale(1.0)" fill="none" stroke="#2F81F7" stroke-width="1.8"><rect x="1" y="2" width="30" height="22" rx="3"/><path d="M1 8 H31"/><circle cx="5" cy="5" r="0.8" fill="#2F81F7"/><circle cx="8.5" cy="5" r="0.8" fill="#2F81F7"/><path d="M12 17 l3 3 l7 -8" stroke-width="1.6"/></g>
+<text x="495.0" y="291" class="s" font-size="16" font-weight="600" fill="#E6EDF3" text-anchor="middle">Azure portal</text>
+<text x="495.0" y="313" class="s" font-size="12.5" font-weight="400" fill="#7D8590" text-anchor="middle">manual clicks</text>
+<text x="495.0" y="331" class="s" font-size="12.5" font-weight="400" fill="#7D8590" text-anchor="middle">no review, no history</text>
+<rect x="420" y="343" width="150" height="22" rx="11.0" fill="#D29922" fill-opacity="0.16" stroke="#D29922" stroke-width="1.2"/>
+<text x="495.0" y="358.14" class="s" font-size="11.5" font-weight="600" fill="#D29922" text-anchor="middle">different every time</text>
+<rect x="740" y="120" width="420" height="112" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="758" y="146" class="s" font-size="14.5" font-weight="600" fill="#E6EDF3" text-anchor="start">Environment 1 · dev</text>
+<g transform="translate(768,166)"><circle r="7" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.15 0 l2.1 2.4499999999999997 l4.2 -4.8999999999999995" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="170" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">VNet 10.0.0.0/16</text>
+<g transform="translate(768,188)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="192" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Key Vault open to the internet</text>
+<g transform="translate(768,210)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="214" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">No tags</text>
+<rect x="740" y="245" width="420" height="112" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="758" y="271" class="s" font-size="14.5" font-weight="600" fill="#E6EDF3" text-anchor="start">Environment 2 · test</text>
+<g transform="translate(768,291)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="295" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">VNet 10.0.0.0/16 (overlaps env 1)</text>
+<g transform="translate(768,313)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="317" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Key Vault without purge protection</text>
+<g transform="translate(761,328) scale(0.6)" fill="none" stroke="#D29922" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#D29922"/></g>
+<text x="784" y="339" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Tag: owner only</text>
+<rect x="740" y="370" width="420" height="112" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="758" y="396" class="s" font-size="14.5" font-weight="600" fill="#E6EDF3" text-anchor="start">Environment 3 · prod</text>
+<g transform="translate(768,416)"><circle r="7" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.15 0 l2.1 2.4499999999999997 l4.2 -4.8999999999999995" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="420" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">VNet 172.16.0.0/20</text>
+<g transform="translate(768,438)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="442" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">VM with a public IP</text>
+<g transform="translate(768,460)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="784" y="464" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Changed in portal, not recorded</text>
+<path d="M260 180 C320 180 320 290.0 380 290.0" fill="none" stroke="#30363D" stroke-width="1.6" marker-end="url(#arrow-30363D)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M260 290 C320 290 320 290.0 380 290.0" fill="none" stroke="#30363D" stroke-width="1.6" marker-end="url(#arrow-30363D)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M260 400 C320 400 320 290.0 380 290.0" fill="none" stroke="#30363D" stroke-width="1.6" marker-end="url(#arrow-30363D)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M610 290.0 C670 290.0 680 176.0 740 176.0" fill="none" stroke="#30363D" stroke-width="1.6" marker-end="url(#arrow-30363D)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M610 290.0 C670 290.0 680 301.0 740 301.0" fill="none" stroke="#30363D" stroke-width="1.6" marker-end="url(#arrow-30363D)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M610 290.0 C670 290.0 680 426.0 740 426.0" fill="none" stroke="#30363D" stroke-width="1.6" marker-end="url(#arrow-30363D)" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="motion"><circle r="4.5" fill="#D29922"><animateMotion dur="3.0s" begin="0s" repeatCount="indefinite" path="M260 180 C320 180 320 290.0 380 290.0"/></circle><circle r="9.9" fill="#D29922" opacity="0.18"><animateMotion dur="3.0s" begin="0s" repeatCount="indefinite" path="M260 180 C320 180 320 290.0 380 290.0"/></circle></g>
+<g class="motion"><circle r="4.5" fill="#D29922"><animateMotion dur="3.0s" begin="-1.0s" repeatCount="indefinite" path="M260 290 C320 290 320 290.0 380 290.0"/></circle><circle r="9.9" fill="#D29922" opacity="0.18"><animateMotion dur="3.0s" begin="-1.0s" repeatCount="indefinite" path="M260 290 C320 290 320 290.0 380 290.0"/></circle></g>
+<g class="motion"><circle r="4.5" fill="#D29922"><animateMotion dur="3.0s" begin="-2.0s" repeatCount="indefinite" path="M260 400 C320 400 320 290.0 380 290.0"/></circle><circle r="9.9" fill="#D29922" opacity="0.18"><animateMotion dur="3.0s" begin="-2.0s" repeatCount="indefinite" path="M260 400 C320 400 320 290.0 380 290.0"/></circle></g>
+<g class="motion"><circle r="4.5" fill="#D29922"><animateMotion dur="3.0s" begin="-1.5s" repeatCount="indefinite" path="M610 290.0 C670 290.0 680 176.0 740 176.0"/></circle><circle r="9.9" fill="#D29922" opacity="0.18"><animateMotion dur="3.0s" begin="-1.5s" repeatCount="indefinite" path="M610 290.0 C670 290.0 680 176.0 740 176.0"/></circle></g>
+<g class="motion"><circle r="4.5" fill="#D29922"><animateMotion dur="3.0s" begin="-2.5s" repeatCount="indefinite" path="M610 290.0 C670 290.0 680 301.0 740 301.0"/></circle><circle r="9.9" fill="#D29922" opacity="0.18"><animateMotion dur="3.0s" begin="-2.5s" repeatCount="indefinite" path="M610 290.0 C670 290.0 680 301.0 740 301.0"/></circle></g>
+<g class="motion"><circle r="4.5" fill="#D29922"><animateMotion dur="3.0s" begin="-3.5s" repeatCount="indefinite" path="M610 290.0 C670 290.0 680 426.0 740 426.0"/></circle><circle r="9.9" fill="#D29922" opacity="0.18"><animateMotion dur="3.0s" begin="-3.5s" repeatCount="indefinite" path="M610 290.0 C670 290.0 680 426.0 740 426.0"/></circle></g>
+<g class="motion"><circle cx="1136" cy="188" r="4" fill="none" stroke="#F85149" stroke-width="2"><animate attributeName="r" values="4;13" keyTimes="0;1" dur="2.1s" begin="0s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" keyTimes="0;1" dur="2.1s" begin="0s" repeatCount="indefinite"/></circle></g>
+<circle cx="1136" cy="188" r="4" fill="#F85149"/>
+<g class="motion"><circle cx="1136" cy="210" r="4" fill="none" stroke="#F85149" stroke-width="2"><animate attributeName="r" values="4;13" keyTimes="0;1" dur="2.1s" begin="-0.35s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" keyTimes="0;1" dur="2.1s" begin="-0.35s" repeatCount="indefinite"/></circle></g>
+<circle cx="1136" cy="210" r="4" fill="#F85149"/>
+<g class="motion"><circle cx="1136" cy="291" r="4" fill="none" stroke="#F85149" stroke-width="2"><animate attributeName="r" values="4;13" keyTimes="0;1" dur="2.1s" begin="-0.7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" keyTimes="0;1" dur="2.1s" begin="-0.7s" repeatCount="indefinite"/></circle></g>
+<circle cx="1136" cy="291" r="4" fill="#F85149"/>
+<g class="motion"><circle cx="1136" cy="313" r="4" fill="none" stroke="#F85149" stroke-width="2"><animate attributeName="r" values="4;13" keyTimes="0;1" dur="2.1s" begin="-1.0499999999999998s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" keyTimes="0;1" dur="2.1s" begin="-1.0499999999999998s" repeatCount="indefinite"/></circle></g>
+<circle cx="1136" cy="313" r="4" fill="#F85149"/>
+<g class="motion"><circle cx="1136" cy="438" r="4" fill="none" stroke="#F85149" stroke-width="2"><animate attributeName="r" values="4;13" keyTimes="0;1" dur="2.1s" begin="-1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" keyTimes="0;1" dur="2.1s" begin="-1.4s" repeatCount="indefinite"/></circle></g>
+<circle cx="1136" cy="438" r="4" fill="#F85149"/>
+<g class="motion"><circle cx="1136" cy="460" r="4" fill="none" stroke="#F85149" stroke-width="2"><animate attributeName="r" values="4;13" keyTimes="0;1" dur="2.1s" begin="-1.75s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" keyTimes="0;1" dur="2.1s" begin="-1.75s" repeatCount="indefinite"/></circle></g>
+<circle cx="1136" cy="460" r="4" fill="#F85149"/>
+<text x="40" y="524" class="s" font-size="14" font-weight="700" fill="#E6EDF3" text-anchor="start">What this costs the business</text>
+<rect x="40" y="540" width="272" height="78" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="40" y="540" width="272" height="78" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(54,552) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="82" y="568" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Drift</text>
+<text x="54" y="590" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">environments differ, so a fix in</text>
+<text x="54" y="607" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">test does not prove prod</text>
+<rect class="motion" x="37" y="537" width="278" height="84" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0001;0.0001;0.2;0.23;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect x="324" y="540" width="272" height="78" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="324" y="540" width="272" height="78" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(338,552) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="366" y="568" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Missing tags</text>
+<text x="338" y="590" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">nobody can say who owns</text>
+<text x="338" y="607" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">a resource or who pays for it</text>
+<rect class="motion" x="321" y="537" width="278" height="84" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2499;0.25;0.45;0.48;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect x="608" y="540" width="272" height="78" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="608" y="540" width="272" height="78" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(622,552) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="650" y="568" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Public endpoints</text>
+<text x="622" y="590" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">secrets and VMs reachable</text>
+<text x="622" y="607" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">from the internet</text>
+<rect class="motion" x="605" y="537" width="278" height="84" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4999;0.5;0.7;0.73;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect x="892" y="540" width="272" height="78" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="892" y="540" width="272" height="78" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(906,552) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="934" y="568" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">No audit trail</text>
+<text x="906" y="590" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">auditors ask who changed what;</text>
+<text x="906" y="607" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">there is no answer</text>
+<rect class="motion" x="889" y="537" width="278" height="84" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7499;0.75;0.95;0.98;1" dur="8.0s" repeatCount="indefinite"/></rect></svg>
