@@ -107,8 +107,17 @@ jobs:
       - name: terraform init
         run: terraform init -backend=false
 
+      # A module that expects an aliased provider from its caller (spoke needs
+      # azurerm.platform) cannot be validated on its own: Terraform has no
+      # caller to supply the alias. Its test file supplies it as a mock
+      # provider, and terraform test validates the configuration first.
       - name: terraform validate
-        run: terraform validate
+        run: |
+          if grep -q configuration_aliases versions.tf; then
+            echo "Needs an aliased provider from its caller; validated by terraform test below."
+          else
+            terraform validate
+          fi
 
       # Tests use mock providers: they plan against fake data and never call Azure.
       - name: terraform test
