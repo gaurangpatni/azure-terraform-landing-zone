@@ -1,0 +1,21 @@
+{
+  "allocations": {
+    "crm-dev": {
+      "cidr": "10.64.0.0/24",
+      "status": "active"
+    },
+    "crm-prod": {
+      "cidr": "10.64.1.0/24",
+      "status": "active"
+    },
+    "events-dev": {
+      "cidr": "10.64.2.0/24",
+      "status": "active"
+    },
+    "shop-prod": {
+      "cidr": "10.64.3.0/24",
+      "status": "active"
+    }
+  },
+  "pool": "10.64.0.0/12"
+}

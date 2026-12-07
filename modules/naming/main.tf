@@ -1,63 +1,57 @@
-# Naming and tagging rules for the whole landing zone.
-# This module creates no resources. It only computes names and tags, so every
-# environment gets the same convention and the logic can be unit-tested
-# without an Azure connection.
+# Naming and tagging rules for every landing zone.
+# Creates no resources: it only computes names, so the same convention is used
+# everywhere and can be tested without an Azure connection.
 #
-# Pattern: <type>-<workload>-<environment>-<region code>-<instance>
-# Example: vnet-lz-prod-eus2-001
+# Pattern: <type>-<org>-<app>-<environment>-<region code>
+# Example: vnet-cnt-crm-prod-eus2
+# Globally unique names (Key Vault, storage, SQL, web apps) get a 4-character
+# hash of the subscription and app, so two tenants using the same prefix do not
+# collide.
 
 locals {
+  # Must match REGIONS in tools/lzconfig/rules.py (tests/test_scale.py checks).
   region_codes = {
-    eastus2            = "eus2"
-    centralus          = "cus"
-    westeurope         = "weu"
-    germanywestcentral = "gwc"
-    centralindia       = "inc"
+    eastus2       = "eus2"
+    centralus     = "cus"
+    westeurope    = "weu"
+    northeurope   = "neu"
+    uksouth       = "uks"
+    centralindia  = "inc"
+    southeastasia = "sea"
+    australiaeast = "aue"
   }
 
-  # Short environment codes are only used where Azure limits the name length.
-  environment_codes = {
-    platform = "plt"
-    dev      = "dev"
-    prod     = "prd"
-  }
-
-  region_code = local.region_codes[var.location]
-  base        = "${var.workload}-${var.environment}-${local.region_code}"
-
-  # Key Vault and Storage names are global, so they get a short hash suffix.
-  unique_suffix = substr(sha1(var.unique_seed == "" ? local.base : var.unique_seed), 0, 4)
+  region = local.region_codes[var.location]
+  base   = "${var.org_prefix}-${var.app}-${var.environment}-${local.region}"
+  hash   = substr(sha1("${var.subscription_id}/${local.base}"), 0, 4)
+  # One letter for names Azure limits to 24 characters (d, t, p).
+  env1 = substr(var.environment, 0, 1)
 
   names = {
-    resource_group_prefix  = "rg-${local.base}"
-    virtual_network        = "vnet-${local.base}-${var.instance}"
-    network_security_group = "nsg-${local.base}"
-    route_table            = "rt-${local.base}-${var.instance}"
-    log_analytics          = "log-${local.base}-${var.instance}"
-    key_vault              = "kv-${var.workload}-${local.environment_codes[var.environment]}-${local.unique_suffix}"
-    private_endpoint       = "pe-${local.base}"
-    firewall               = "afw-${local.base}-${var.instance}"
-    firewall_policy        = "afwp-${local.base}-${var.instance}"
-    bastion                = "bas-${local.base}-${var.instance}"
-    public_ip              = "pip-${local.base}"
-    budget                 = "budget-${local.base}"
-    policy_assignment      = "pa-${var.workload}-${var.environment}"
+    resource_group   = "rg-${local.base}"
+    virtual_network  = "vnet-${local.base}"
+    nsg_prefix       = "nsg-${local.base}"
+    route_table      = "rt-${local.base}"
+    log_analytics    = "log-${local.base}"
+    action_group     = "ag-${local.base}"
+    budget           = "budget-${local.base}"
+    key_vault        = "kv${var.org_prefix}${var.app}${local.env1}${local.hash}"
+    storage_account  = "st${var.org_prefix}${var.app}${local.env1}${local.hash}"
+    sql_server       = "sql-${local.base}-${local.hash}"
+    postgresql       = "psql-${local.base}-${local.hash}"
+    cosmosdb         = "cosmos-${local.base}-${local.hash}"
+    service_plan     = "asp-${local.base}"
+    web_app          = "app-${local.base}-${local.hash}"
+    function_app     = "func-${local.base}-${local.hash}"
+    vmss_prefix      = "vmss-${local.base}"
+    load_balancer    = "lbi-${local.base}"
+    app_gateway      = "agw-${local.base}"
+    waf_policy       = "waf-${local.base}"
+    public_ip_prefix = "pip-${local.base}"
+    firewall         = "afw-${local.base}"
+    firewall_policy  = "afwp-${local.base}"
+    bastion          = "bas-${local.base}"
+    identity_prefix  = "id-${local.base}"
+    private_endpoint = "pe-${local.base}"
   }
-
-  # The four business tags. Azure Policy requires these on every resource group.
-  mandatory_tags = {
-    owner               = var.owner
-    environment         = var.environment
-    cost-centre         = var.cost_centre
-    data-classification = var.data_classification
-  }
-
-  # Added to every resource as well, but not enforced by policy.
-  standard_tags = {
-    workload   = var.workload
-    managed-by = "terraform"
-  }
-
-  # Mandatory tags are merged last so extra_tags can never override them.
-  tags = merge(var.extra_tags, local.standard_tags, local.mandatory_tags)
 }

@@ -1,0 +1,282 @@
+# Checks every change. Jobs 1-6 need no Azure access and run on every push and
+# pull request. Job 7 (plan) runs a real plan of the changed landing zones on
+# pull requests once Azure is connected (repository variables from runbook
+# Part B); until then it is skipped and the workflow still passes.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TF_VERSION: "1.17.3"
+  TFLINT_VERSION: "v0.66.0"
+  CHECKOV_VERSION: "3.4.14"
+  PYTHON_VERSION: "3.12"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  config:
+    name: Workbook and converter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install (hash-locked)
+        run: pip install --require-hashes -r requirements.txt
+
+      - name: Unit and scale tests (120 apps)
+        run: python -m pytest -q tests
+
+      # Fails when someone edited the workbook but not the generated files,
+      # or edited a generated file by hand.
+      - name: Generated files match the workbook
+        run: python -m tools.lzconfig check
+
+      - name: Repository file checks
+        run: python scripts/check_files.py
+
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+
+  validate:
+    name: Validate and test (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - modules/naming
+          - modules/governance
+          - modules/hub
+          - modules/spoke
+          - modules/database
+          - modules/ingress
+          - modules/pattern-iaas
+          - modules/pattern-paas
+          - modules/pattern-serverless
+          - bootstrap
+          - platform
+          - application
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: terraform init -backend=false
+
+      # A module that expects an aliased provider from its caller (spoke needs
+      # azurerm.platform) cannot be validated on its own: Terraform has no
+      # caller to supply the alias. Its test file supplies it as a mock
+      # provider, and terraform test validates the configuration first.
+      - name: terraform validate
+        run: |
+          if grep -q configuration_aliases versions.tf; then
+            echo "Needs an aliased provider from its caller; validated by terraform test below."
+          else
+            terraform validate
+          fi
+
+      # Tests use mock providers: they plan against fake data and never call Azure.
+      - name: terraform test
+        run: |
+          set -euo pipefail
+          if [ ! -d tests ]; then
+            echo "No tests here; covered by the application root tests."
+          elif [ "${{ matrix.dir }}" = "platform" ]; then
+            terraform test -var-file=../config/generated/platform.tfvars.json
+          elif [ "${{ matrix.dir }}" = "application" ]; then
+            # Every row of the workbook, planned through the real app root.
+            for f in ../config/generated/apps/*.tfvars.json; do
+              echo "::group::$(basename "$f" .tfvars.json)"
+              terraform test -var-file="$f"
+              echo "::endgroup::"
+            done
+          else
+            terraform test
+          fi
+
+  tflint:
+    name: TFLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+          cache: true
+
+      - name: tflint --init
+        run: tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: tflint
+        run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
+
+  checkov:
+    name: Checkov
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Checkov
+        run: pip install "checkov==${CHECKOV_VERSION}"
+
+      # Fails on any finding. Justified exceptions are inline
+      # `#checkov:skip=` comments next to the resource, with the reason.
+      - name: checkov
+        run: checkov --directory . --framework terraform --compact --quiet --skip-download
+
+  gate:
+    name: All checks passed
+    if: always()
+    needs: [config, fmt, validate, tflint, checkov]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail if any check failed
+        run: |
+          echo '${{ toJSON(needs) }}' | python3 -c "
+          import json, sys
+          bad = {k: v['result'] for k, v in json.load(sys.stdin).items() if v['result'] != 'success'}
+          print(bad or 'all checks passed')
+          sys.exit(1 if bad else 0)"
+
+  detect:
+    name: Find changed landing zones
+    needs: gate
+    if: >-
+      github.event_name == 'pull_request' &&
+      vars.AZURE_CLIENT_ID_PLAN != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.targets.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install (hash-locked)
+        run: pip install --require-hashes -r requirements.txt
+
+      - id: targets
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          json=$(git diff --name-only "$BASE" HEAD | python -m tools.lzconfig matrix)
+          echo "$json"
+          echo "targets=$(echo "$json" | jq -c .targets)" >> "$GITHUB_OUTPUT"
+
+  plan:
+    name: Plan ${{ matrix.target.key }}
+    needs: detect
+    if: needs.detect.outputs.targets != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the read-only plan identity; no secret exists
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        target: ${{ fromJSON(needs.detect.outputs.targets) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.target.root }}
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform init
+        run: |
+          terraform init \
+            -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=${{ vars.TFSTATE_CONTAINER }}" \
+            -backend-config="key=${{ matrix.target.state_key }}" \
+            -backend-config="use_azuread_auth=true"
+
+      - name: terraform plan
+        run: |
+          terraform plan -lock=false -var-file="${{ matrix.target.var_file }}" -out=tfplan
+          {
+            echo "### Plan: ${{ matrix.target.key }}"
+            echo '```'
+            terraform show -no-color tfplan | head -c 60000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
