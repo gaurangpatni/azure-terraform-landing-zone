@@ -4,7 +4,8 @@
 Writes docs/images/<name>-dark.svg and docs/images/<name>-light.svg for:
 current-state (the business case, with each problem lit up in turn),
 architecture (hub and spoke with the three app patterns) and
-flow (Excel workbook to Azure through pull request and pipeline).
+flow (Excel workbook to Azure through pull request and pipeline) and
+pipeline (the jobs in ci.yml and deploy.yml).
 
 Animation uses SMIL (<animate>, <animateMotion>), which GitHub renders
 inside <img>. Moving decorations carry class="motion" and are hidden when
@@ -216,6 +217,10 @@ class Svg:
     def icon_warn(self, x, y, color, s=1.0):
         self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8">'
                  f'<path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="{color}"/></g>')
+
+    def icon_cloud(self, x, y, color, s=1.0):
+        self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8" stroke-linejoin="round">'
+                 f'<path d="M7 21 H22 C26 21 28 18 28 15 C28 12 25.5 9.5 22.5 10 C21.5 5.5 17.5 3 13.5 4 C10 5 8 8 8 11 C4.5 11 2 13.5 2 16.5 C2 19 4 21 7 21 Z"/></g>')
 
     def icon_search(self, x, y, color, s=1.0):
         self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8">'
@@ -521,9 +526,141 @@ def flow(theme: str) -> str:
     return s.render()
 
 
+def gate_diamond(s: Svg, x, y, color, size=12):
+    s.add(f'<rect x="{x-size}" y="{y-size}" width="{size*2}" height="{size*2}" transform="rotate(45 {x} {y})" fill="{s.c["bg"]}" stroke="{color}" stroke-width="1.8"/>')
+    s.icon_lock(x - 7, y - 9, color, 0.62)
+
+
+# ---------------------------------------------------------------------------
+# CI/CD: ci.yml on every pull request, deploy.yml after merge
+# ---------------------------------------------------------------------------
+
+def pipeline(theme: str) -> str:
+    s = Svg(1200, 790, theme, "CI/CD pipeline as implemented in ci.yml and deploy.yml",
+            "ci.yml runs on pull requests, pushes to main and manually. Five jobs run in parallel: workbook and "
+            "converter tests, terraform fmt, validate and test for 12 folders (the app root once per generated app), "
+            "TFLint and Checkov. The gate job needs all five. On pull requests, once Azure is connected, detect finds "
+            "the changed landing zones and plan runs a read-only plan for each, five at a time. deploy.yml runs after "
+            "merge when generated files, roots or modules change: detect, then the platform after its environment "
+            "approval, then the changed apps five at a time, each after its own environment approval. A manual run "
+            "can destroy one removed app, also behind an approval.")
+    c = s.c
+    header(s, "CI/CD", "Checked on every pull request, deployed only after merge and approval",
+           ".github/workflows/ci.yml and deploy.yml · permissions: contents: read · OIDC sign-in, no stored secrets")
+
+    cycle = 12.0
+    jw, jh = 262, 50
+
+    def job(x, y, name, sub, col=None, dashed=False, w=jw, h=jh):
+        s.rect(x, y, w, h, stroke=col, dash=dashed)
+        s.text(x + 14, y + 21, name, size=13.5, weight=700, mono=True)
+        s.text(x + 14, y + 39, sub, size=11.5, color=c["muted"])
+
+    # ---- ci.yml lane
+    s.text(30, 134, "ci.yml", size=13, weight=700, mono=True, color=c["accent"])
+    s.text(92, 134, "every pull request and every push to main", size=12, color=c["muted"])
+    trig = [("pull_request", 220), ("push: main", 274), ("workflow_dispatch", 328)]
+    for name, y in trig:
+        s.pill(30, y, 170, 34, name, c["accent"], mono=True, size=12)
+    hub = (222, 291)
+    for _, y in trig:
+        s.line(f"M200 {y+17} C212 {y+17} 212 {hub[1]} {hub[0]} {hub[1]}", color=c["stroke"], arrow=False)
+
+    colA = 260
+    rowsA = [("config", "pytest (120-app scale), lzconfig check"), ("fmt", "terraform fmt -check -recursive"),
+             ("validate ×12", "validate + test; app root per app file"), ("tflint", "Terraform + azurerm rules"),
+             ("checkov", "security scan, pinned version")]
+    ya = [146 + i * 60 for i in range(len(rowsA))]
+    for (n, sub), y in zip(rowsA, ya):
+        job(colA, y, n, sub)
+    fan = []
+    for y in ya:
+        d = f"M{hub[0]} {hub[1]} C240 {hub[1]} 240 {y+jh/2} {colA} {y+jh/2}"
+        s.line(d, color=c["stroke"])
+        fan.append(d)
+
+    qx, qy = 618, 291
+    gate_diamond(s, qx, qy, c["amber"], size=14)
+    s.rect(qx + 30, qy - 30, 220, 60, stroke=c["amber"])
+    s.text(qx + 46, qy - 7, "gate", size=14, weight=700, mono=True)
+    s.text(qx + 46, qy + 14, "needs all 5 jobs to pass", size=11.5, color=c["muted"])
+    fan_in = []
+    for y in ya:
+        d = f"M{colA+jw} {y+jh/2} C{colA+jw+40} {y+jh/2} {qx-50} {qy} {qx-18} {qy}"
+        s.line(d, color=c["stroke"], arrow=False)
+        fan_in.append(d)
+
+    dx = 912
+    job(dx, 200, "detect", "PR only: changed landing zones", w=258)
+    job(dx, 326, "plan (matrix)", "read-only identity, 5 at a time", col=c["purple"], dashed=True, w=258)
+    s.text(dx + 129, 400, "skipped until Azure is connected", size=11.5, color=c["amber"], weight=600, anchor="middle")
+    g2d = f"M{qx+250} {qy} C{qx+275} {qy} {dx-30} 225 {dx} 225"
+    d2p = f"M{dx+129} 250 V324"
+    s.line(g2d, color=c["muted"])
+    s.line(d2p, color=c["muted"])
+
+    # ---- deploy.yml lane
+    ly = 460
+    s.rect(30, ly, 1140, 300, fill=c["bg"], dash=True)
+    s.text(46, ly + 28, "deploy.yml", size=13, weight=700, mono=True, color=c["green"])
+    s.text(140, ly + 28, "after merge: push to main touching config/generated, application, platform or modules", size=12, color=c["muted"])
+    s.pill(46, ly + 44, 170, 28, "push: main", c["green"], mono=True, size=12)
+    s.pill(226, ly + 44, 170, 28, "workflow_dispatch", c["green"], mono=True, size=12)
+
+    by, bh = ly + 110, 64
+    # Drawn before the boxes, so they hide the dot while it waits inside a job.
+    deploy = f"M156 {by+bh/2} H1050"
+    s.packet(deploy, c["green"], dur=cycle, r=5,
+             key_points="0;0;0.17;0.17;0.29;0.29;0.52;0.52;1;1",
+             key_times=kt(0.54, 0.60, 0.66, 0.70, 0.76, 0.80, 0.86, 0.92))
+    steps = [(46, 220, "detect", "platform? which apps?"),
+             (346, 230, "platform", "hub, policy, logs"),
+             (656, 250, "apps (matrix)", "changed apps, 5 at a time")]
+    for x, w, n, sub in steps:
+        job(x, by, n, sub, w=w, h=bh)
+    locks = [(306, "platform"), (616, "dev · test · prod")]
+    for x, label in locks:
+        gate_diamond(s, x, by + bh / 2, c["amber"], size=12)
+        s.text(x, by + bh + 26, "approval", size=11, color=c["amber"], weight=600, anchor="middle")
+        s.text(x, by + bh + 42, label, size=11, color=c["amber"], anchor="middle")
+    s.line(f"M266 {by+bh/2} H290", color=c["muted"])
+    s.line(f"M322 {by+bh/2} H344", color=c["muted"])
+    s.line(f"M576 {by+bh/2} H600", color=c["muted"])
+    s.line(f"M632 {by+bh/2} H654", color=c["muted"])
+
+    ax = 948
+    s.rect(ax, by - 10, 206, 84, stroke=c["green"])
+    s.icon_cloud(ax + 14, by + 6, c["green"], 0.9)
+    s.text(ax + 52, by + 22, "Azure", size=14, weight=700)
+    s.text(ax + 14, by + 48, "per app: resource group,", size=11.5, color=c["muted"])
+    s.text(ax + 14, by + 64, "spoke and its own state", size=11.5, color=c["muted"])
+    s.line(f"M906 {by+bh/2} H946", color=c["muted"])
+
+    job(656, by + 112, "destroy", "manual: one removed app", col=c["red"], dashed=True, w=250, h=bh - 8)
+    s.text(46, by + 140, "A failed app does not stop the others (fail-fast: false).", size=12, color=c["muted"])
+    s.text(46, by + 160, "Changed module? Every app is planned and applied again.", size=12, color=c["muted"])
+
+    # ---- motion: CI first, then deploy
+    for i, d in enumerate(fan):
+        s.packet(d, c["accent"], dur=cycle, r=4, key_points="0;1;1", key_times=kt(0.10 + i * 0.012))
+    for i, y in enumerate(ya):
+        s.glow(colA - 2, y - 2, jw + 4, jh + 4, c["green"], cycle, 0.13 + i * 0.02, 0.40, rx=11)
+    for i, d in enumerate(fan_in):
+        s.packet(d, c["green"], dur=cycle, r=4, key_points="0;0;1;1", key_times=kt(0.24 + i * 0.01, 0.34))
+    s.glow(qx + 28, qy - 32, 224, 64, c["amber"], cycle, 0.34, 0.46)
+    s.packet(g2d, c["accent"], dur=cycle, r=4, key_points="0;0;1;1", key_times=kt(0.40, 0.46))
+    s.glow(dx - 2, 198, 262, jh + 4, c["green"], cycle, 0.46, 0.52, rx=11)
+    s.glow(290, by + bh / 2 - 18, 32, 36, c["amber"], cycle, 0.60, 0.66, rx=8)
+    s.glow(344, by - 2, 234, bh + 4, c["green"], cycle, 0.66, 0.72, rx=11)
+    s.glow(600, by + bh / 2 - 18, 32, 36, c["amber"], cycle, 0.76, 0.80, rx=8)
+    s.glow(654, by - 2, 254, bh + 4, c["green"], cycle, 0.80, 0.88, rx=11)
+    s.glow(ax - 2, by - 12, 210, 88, c["green"], cycle, 0.90, 0.99, rx=11)
+    return s.render()
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in {"current-state": current_state, "architecture": architecture, "flow": flow}.items():
+    for name, fn in {"current-state": current_state, "architecture": architecture, "flow": flow, "pipeline": pipeline}.items():
         for theme in THEMES:
             path = OUT / f"{name}-{theme}.svg"
             path.write_text(fn(theme), encoding="utf-8")

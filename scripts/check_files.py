@@ -4,7 +4,8 @@
     python3 scripts/check_files.py
 
   * every YAML and JSON file parses
-  * at most 95 files, none larger than 1 MB, no binaries (web upload limits)
+  * at most 100 files (GitHub web upload takes 100 at a time), none larger
+    than 1 MB, no binaries
   * the only dot files are .gitignore, .tflint.hcl and the two workflows
   * the only binary file is the architects' workbook, config/landing-zone.xlsx
     (under 200 KB)
@@ -29,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 IGNORED = {".git", ".tools", "reports", ".terraform", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache"}
 ALLOWED_DOT_FILES = {".gitignore", ".tflint.hcl", ".github/workflows/ci.yml", ".github/workflows/deploy.yml"}
 WORKBOOK, MAX_WORKBOOK = "config/landing-zone.xlsx", 200_000
-MAX_FILES, MAX_BYTES, MAX_SVG = 95, 1_000_000, 80_000
+MAX_FILES, MAX_BYTES, MAX_SVG = 100, 1_000_000, 80_000
 BANNED = [
     "leverage", "seamless", "robust", "cutting-edge", "delve", "empower", "elevate", "harness", "unlock",
     "game-changer", "state-of-the-art", "best-in-class", "synergy", "holistic", "journey", "fast-paced",
