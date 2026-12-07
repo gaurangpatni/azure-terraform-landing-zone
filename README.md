@@ -22,6 +22,11 @@ Architects describe each application in an Excel workbook; a tested converter tu
 - **Security exposure.** Public data endpoints and shared admin passwords are found late.
 - **Cost leakage.** Resources without an owner or cost centre are never switched off.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/current-state-dark.svg">
+  <img src="docs/images/current-state-light.svg" alt="Current state: a product team emails a request for a new app, it waits weeks in the platform team's ticket queue, and an engineer builds the network, database and VMs by hand in the Azure portal. Four example apps end up different: two share the IP range 10.1.0.0/16, two databases are public, two apps have no owner or cost-centre tags and two use a shared VM admin password. The yearly audit finds these months later, along with no record of who changed what. Cost to the business: slow onboarding, audit findings, security exposure and cost leakage." width="100%">
+</picture>
+
 ## Solution
 
 Architects fill one row per app in a workbook. Everything after that is code, review and pipeline.
