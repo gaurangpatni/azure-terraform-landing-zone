@@ -87,6 +87,11 @@ Architects fill one row per app in a workbook. Everything after that is code, re
 
 ## CI/CD pipeline
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline-dark.svg">
+  <img src="docs/images/pipeline-light.svg" alt="Pipeline: ci.yml runs on pull_request, push to main and workflow_dispatch. Five jobs run in parallel: config (pytest with the 120-app scale test, lzconfig check), fmt, validate and test for 12 folders with the app root tested once per generated app, TFLint and Checkov. The gate job needs all five. On pull requests, detect finds the changed landing zones and plan runs a read-only plan for each, five at a time; plan is skipped until Azure is connected. After merge, deploy.yml runs detect, then the platform after the platform environment's approval, then the changed apps five at a time, each after its dev, test or prod environment's approval, into Azure with one resource group, spoke and state per app. A manual run can destroy one removed app." width="100%">
+</picture>
+
 | Job | What it checks | Why it matters | File |
 |---|---|---|---|
 | Workbook and converter | `pytest` (35 tests, 120-app scale), `lzconfig check`, repository file checks | The generated files reviewers read are exactly what the workbook says | [`ci.yml`](.github/workflows/ci.yml) |
