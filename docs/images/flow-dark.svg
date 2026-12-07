@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="t d"><title id="t">From Excel to Azure</title><desc id="d">An architect fills one row per app in the Excel workbook. A Python tool validates it, gives each app a fixed IP range from a lock file, and writes one tfvars file per app. A pull request carries the workbook and the generated files; CI checks them, plans every app against mocks and plans changed apps in Azure. After merge, the deploy workflow applies the platform, then the changed apps, each after its environment's approval.</desc><style>.s{font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}@media (prefers-reduced-motion: reduce){.motion{display:none;}}</style><defs><marker id="arrow-7D8590" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7D8590"/></marker></defs><rect width="1200" height="600" rx="14" fill="#0D1117" stroke="#30363D"/><text x="40" y="44" class="s" font-size="12" font-weight="700" fill="#2F81F7" text-anchor="start">DELIVERY FLOW</text>
+<text x="40" y="72" class="s" font-size="22" font-weight="700" fill="#E6EDF3" text-anchor="start">From a row in Excel to a running landing zone</text>
+<text x="40" y="96" class="s" font-size="13.5" font-weight="400" fill="#7D8590" text-anchor="start">Architects never write Terraform. Reviewers read the generated JSON and the plan.</text>
+<rect x="40" y="140" width="204" height="250" rx="10" fill="#161B22" stroke="#3FB950" stroke-width="1.2"/>
+<text x="56" y="172" class="s" font-size="15" font-weight="700" fill="#3FB950" text-anchor="start">1  Excel</text>
+<text x="56" y="194" class="m" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">landing-zone.xlsx</text>
+<g transform="translate(66,232)"><circle r="8" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="82" y="237" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">one row per app</text>
+<g transform="translate(66,278)"><circle r="8" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="82" y="283" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">dropdowns + help</text>
+<g transform="translate(66,324)"><circle r="8" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="82" y="329" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Platform sheet</text>
+<rect class="motion" x="40" y="140" width="204" height="250" rx="10" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0001;0.0001;0.18;0.21;1" dur="10.0s" repeatCount="indefinite"/></rect>
+<path d="M244 265.0 H267" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="269" y="140" width="204" height="250" rx="10" fill="#161B22" stroke="#2F81F7" stroke-width="1.2"/>
+<text x="285" y="172" class="s" font-size="15" font-weight="700" fill="#2F81F7" text-anchor="start">2  Converter</text>
+<text x="285" y="194" class="m" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">tools/lzconfig</text>
+<g transform="translate(295,232)"><circle r="8" fill="#2F81F7" fill-opacity="0.15" stroke="#2F81F7" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#2F81F7" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="311" y="237" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">validates every row</text>
+<g transform="translate(295,278)"><circle r="8" fill="#2F81F7" fill-opacity="0.15" stroke="#2F81F7" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#2F81F7" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="311" y="283" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">IPAM lock: fixed /24</text>
+<g transform="translate(295,324)"><circle r="8" fill="#2F81F7" fill-opacity="0.15" stroke="#2F81F7" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#2F81F7" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="311" y="329" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">writes tfvars.json</text>
+<rect class="motion" x="269" y="140" width="204" height="250" rx="10" fill="none" stroke="#2F81F7" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1999;0.2;0.38;0.41;1" dur="10.0s" repeatCount="indefinite"/></rect>
+<path d="M473 265.0 H496" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="498" y="140" width="204" height="250" rx="10" fill="#161B22" stroke="#A371F7" stroke-width="1.2"/>
+<text x="514" y="172" class="s" font-size="15" font-weight="700" fill="#A371F7" text-anchor="start">3  Pull request</text>
+<text x="514" y="194" class="m" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">CI (ci.yml)</text>
+<g transform="translate(524,232)"><circle r="8" fill="#A371F7" fill-opacity="0.15" stroke="#A371F7" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#A371F7" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="540" y="237" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">workbook = files?</text>
+<g transform="translate(524,278)"><circle r="8" fill="#A371F7" fill-opacity="0.15" stroke="#A371F7" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#A371F7" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="540" y="283" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">120-app scale test</text>
+<g transform="translate(524,324)"><circle r="8" fill="#A371F7" fill-opacity="0.15" stroke="#A371F7" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#A371F7" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="540" y="329" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">plan every app (mocks)</text>
+<rect class="motion" x="498" y="140" width="204" height="250" rx="10" fill="none" stroke="#A371F7" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.3999;0.4;0.58;0.61;1" dur="10.0s" repeatCount="indefinite"/></rect>
+<path d="M702 265.0 H725" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="727" y="140" width="204" height="250" rx="10" fill="#161B22" stroke="#D29922" stroke-width="1.2"/>
+<text x="743" y="172" class="s" font-size="15" font-weight="700" fill="#D29922" text-anchor="start">4  Deploy</text>
+<text x="743" y="194" class="m" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">deploy.yml</text>
+<g transform="translate(753,232)"><circle r="8" fill="#D29922" fill-opacity="0.15" stroke="#D29922" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#D29922" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="769" y="237" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">platform, then apps</text>
+<g transform="translate(753,278)"><circle r="8" fill="#D29922" fill-opacity="0.15" stroke="#D29922" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#D29922" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="769" y="283" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">only what changed</text>
+<g transform="translate(753,324)"><circle r="8" fill="#D29922" fill-opacity="0.15" stroke="#D29922" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#D29922" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="769" y="329" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">approval per env</text>
+<rect class="motion" x="727" y="140" width="204" height="250" rx="10" fill="none" stroke="#D29922" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5999;0.6;0.78;0.81;1" dur="10.0s" repeatCount="indefinite"/></rect>
+<path d="M931 265.0 H954" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="956" y="140" width="204" height="250" rx="10" fill="#161B22" stroke="#3FB950" stroke-width="1.2"/>
+<text x="972" y="172" class="s" font-size="15" font-weight="700" fill="#3FB950" text-anchor="start">5  Azure</text>
+<text x="972" y="194" class="m" font-size="12" font-weight="400" fill="#7D8590" text-anchor="start">one state per app</text>
+<g transform="translate(982,232)"><circle r="8" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="998" y="237" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">resource group</text>
+<g transform="translate(982,278)"><circle r="8" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="998" y="283" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">spoke + pattern</text>
+<g transform="translate(982,324)"><circle r="8" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-3.6 0 l2.4 2.8 l4.8 -5.6" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="998" y="329" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">logs + budget</text>
+<rect class="motion" x="956" y="140" width="204" height="250" rx="10" fill="none" stroke="#3FB950" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7999;0.8;0.98;0.9999;1" dur="10.0s" repeatCount="indefinite"/></rect>
+<g class="motion"><circle r="5" fill="#2F81F7"><animateMotion dur="10.0s" begin="0s" repeatCount="indefinite" path="M142.0 414 H1058.0"/></circle><circle r="11.0" fill="#2F81F7" opacity="0.18"><animateMotion dur="10.0s" begin="0s" repeatCount="indefinite" path="M142.0 414 H1058.0"/></circle></g>
+<path d="M142.0 414 H1058.0" fill="none" stroke="#30363D" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="460" width="140" height="24" rx="12.0" fill="#F85149" fill-opacity="0.16" stroke="#F85149" stroke-width="1.2"/>
+<text x="110.0" y="476.32" class="s" font-size="12" font-weight="600" fill="#F85149" text-anchor="middle">Bad row?</text>
+<text x="196" y="477" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">The converter stops with the sheet, row and reason. Nothing is generated.</text>
+<rect x="40" y="494" width="140" height="24" rx="12.0" fill="#2F81F7" fill-opacity="0.16" stroke="#2F81F7" stroke-width="1.2"/>
+<text x="110.0" y="510.32" class="s" font-size="12" font-weight="600" fill="#2F81F7" text-anchor="middle">New app?</text>
+<text x="196" y="511" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Gets the lowest free range; existing apps never move. Removed rows stay reserved.</text>
+<rect x="40" y="528" width="140" height="24" rx="12.0" fill="#D29922" fill-opacity="0.16" stroke="#D29922" stroke-width="1.2"/>
+<text x="110.0" y="544.32" class="s" font-size="12" font-weight="600" fill="#D29922" text-anchor="middle">Changed module?</text>
+<text x="196" y="545" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Every app is planned and redeployed, five at a time, each behind its approval.</text></svg>

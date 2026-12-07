@@ -1,59 +1,107 @@
-# Manual deployment. Never runs on its own: someone has to start it from the
-# Actions tab, and prod/platform also need an approval from a required
-# reviewer on the GitHub environment (see docs/RUNBOOK.md, steps 10 and 11).
+# Deploys what changed on main. Runs after a pull request is merged, or by
+# hand from the Actions tab. Skipped until Azure is connected (runbook Part B).
 #
-# Two identities keep rights small:
-#   plan  job -> repository variable AZURE_CLIENT_ID (read-only app)
-#   apply job -> environment variable AZURE_CLIENT_ID (deploy app),
-#                which overrides the repository value inside the environment.
+# Order: platform first (only if its files changed), then every changed app,
+# five at a time. Each job waits for the required reviewers of its GitHub
+# environment (platform, dev, test, prod), then plans and applies with the
+# deploy identity. Reviewers have already read the same plan on the pull
+# request (ci.yml, "Plan" jobs, read-only identity).
+#
+# A manual run (Actions tab) deploys the platform and every app.
+#
+# Removing an app is deliberate and separate: run this workflow by hand with
+# "destroy" set to <app>-<env> (runbook Part D).
 
 name: deploy
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "config/generated/**"
+      - "application/**"
+      - "platform/**"
+      - "modules/**"
   workflow_dispatch:
     inputs:
-      root:
-        description: Which root to deploy
-        type: choice
-        options: [platform, dev, prod]
-        required: true
+      destroy:
+        description: Destroy one removed app, for example crm-dev. Leave empty to deploy everything.
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
-# Never run two deployments of the same root at once.
 concurrency:
-  group: deploy-${{ inputs.root }}
+  group: deploy
   cancel-in-progress: false
 
 env:
   TF_VERSION: "1.17.3"
+  PYTHON_VERSION: "3.12"
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
   ARM_USE_OIDC: "true"
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
   TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
   TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
   TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
-  TF_VAR_owner: ${{ vars.LZ_OWNER }}
-  TF_VAR_cost_centre: ${{ vars.LZ_COST_CENTRE }}
-  TF_VAR_budget_contact_emails: ${{ vars.LZ_BUDGET_EMAILS }}
+  TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
 
 jobs:
-  plan:
-    name: Plan ${{ inputs.root }}
-    if: github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+  detect:
+    name: Find what to deploy
+    if: vars.AZURE_CLIENT_ID_DEPLOY != '' && github.ref == 'refs/heads/main' && inputs.destroy == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      platform: ${{ steps.targets.outputs.platform }}
+      apps: ${{ steps.targets.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install (hash-locked)
+        run: pip install --require-hashes -r requirements.txt
+
+      - id: targets
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # Manual run, first push, or a history rewrite: deploy everything.
+          if [ -z "${BEFORE:-}" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            json=$(python -m tools.lzconfig matrix --all < /dev/null)
+          else
+            json=$(git diff --name-only "$BEFORE" HEAD | python -m tools.lzconfig matrix)
+          fi
+          echo "$json"
+          echo "platform=$(echo "$json" | jq -c .platform)" >> "$GITHUB_OUTPUT"
+          echo "apps=$(echo "$json" | jq -c .apps)" >> "$GITHUB_OUTPUT"
+
+  platform:
+    name: Platform
+    needs: detect
+    if: needs.detect.outputs.platform == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Required reviewers on this environment pause the job until approved.
+    environment: platform
     permissions:
       contents: read
-      id-token: write
+      id-token: write # OIDC token; no client secret exists
     defaults:
       run:
-        working-directory: envs/${{ inputs.root }}
+        working-directory: platform
     env:
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,50 +113,45 @@ jobs:
           terraform_wrapper: false
 
       - name: terraform init
-        run: |
-          terraform init \
-            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
-            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
-            -backend-config="container_name=${TFSTATE_CONTAINER}" \
-            -backend-config="key=${{ inputs.root }}.tfstate"
+        run: >-
+          terraform init
+          -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}"
+          -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}"
+          -backend-config="container_name=${TFSTATE_CONTAINER}"
+          -backend-config="key=platform.tfstate"
+          -backend-config="use_azuread_auth=true"
 
       - name: terraform plan
         run: |
-          terraform plan -lock-timeout=5m -out=tfplan
-          {
-            echo "### Plan: ${{ inputs.root }}"
-            echo '```'
-            terraform show -no-color tfplan | head -c 60000
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          terraform plan -lock-timeout=5m -var-file=../config/generated/platform.tfvars.json -out=tfplan
+          { echo "### Plan: platform"; echo '```'; terraform show -no-color tfplan | head -c 60000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      # The reviewer approves exactly this plan; apply uses the same file.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tfplan-${{ inputs.root }}
-          path: |
-            envs/${{ inputs.root }}/tfplan
-            envs/${{ inputs.root }}/.terraform.lock.hcl
-          retention-days: 1
-          include-hidden-files: true
+      - name: terraform apply
+        run: terraform apply -lock-timeout=5m tfplan
 
-  apply:
-    name: Apply ${{ inputs.root }}
-    needs: plan
+  apps:
+    name: App ${{ matrix.app.key }}
+    needs: [detect, platform]
+    # Run when the platform succeeded or had nothing to do.
+    if: >-
+      always() && needs.detect.result == 'success' && needs.detect.outputs.apps != '[]' &&
+      (needs.platform.result == 'success' || needs.platform.result == 'skipped')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # Required reviewers on this environment pause the job until approved.
-    environment: ${{ inputs.root }}
+    timeout-minutes: 90
+    environment: ${{ matrix.app.environment }}
     permissions:
       contents: read
       id-token: write
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        app: ${{ fromJSON(needs.detect.outputs.apps) }}
     defaults:
       run:
-        working-directory: envs/${{ inputs.root }}
+        working-directory: application
     env:
-      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -119,18 +162,78 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: tfplan-${{ inputs.root }}
-          path: envs/${{ inputs.root }}
-
       - name: terraform init
+        run: >-
+          terraform init
+          -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}"
+          -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}"
+          -backend-config="container_name=${TFSTATE_CONTAINER}"
+          -backend-config="key=${{ matrix.app.state_key }}"
+          -backend-config="use_azuread_auth=true"
+
+      - name: terraform plan
         run: |
-          terraform init \
-            -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}" \
-            -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}" \
-            -backend-config="container_name=${TFSTATE_CONTAINER}" \
-            -backend-config="key=${{ inputs.root }}.tfstate"
+          terraform plan -lock-timeout=5m -var-file="${{ matrix.app.var_file }}" -out=tfplan
+          { echo "### Plan: ${{ matrix.app.key }}"; echo '```'; terraform show -no-color tfplan | head -c 60000; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: terraform apply
         run: terraform apply -lock-timeout=5m tfplan
+
+  destroy:
+    name: Destroy ${{ inputs.destroy }}
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.destroy != '' &&
+      vars.AZURE_CLIENT_ID_DEPLOY != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # The environment comes from the app key (crm-prod -> prod), so prod
+    # destroys need the prod reviewers.
+    environment: ${{ endsWith(inputs.destroy, '-prod') && 'prod' || endsWith(inputs.destroy, '-test') && 'test' || 'dev' }}
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: application
+    env:
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_DEPLOY }}
+      APP_KEY: ${{ inputs.destroy }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      # Only apps already removed from the workbook can be destroyed; their
+      # last settings are recovered from git history.
+      - name: Recover the removed app's settings
+        run: |
+          set -euo pipefail
+          [[ "$APP_KEY" =~ ^[a-z][a-z0-9]{1,11}-(dev|test|prod)$ ]] || { echo "Not an app key: $APP_KEY"; exit 1; }
+          file="config/generated/apps/${APP_KEY}.tfvars.json"
+          if [ -f "../$file" ]; then
+            echo "$APP_KEY is still in the workbook. Remove its row and merge first."; exit 1
+          fi
+          removed_in=$(git log -1 --format=%H -- "../$file")
+          [ -n "$removed_in" ] || { echo "No history for $APP_KEY"; exit 1; }
+          git show "${removed_in}^:${file}" > destroy.tfvars.json
+
+      - name: terraform init
+        run: >-
+          terraform init
+          -backend-config="resource_group_name=${TFSTATE_RESOURCE_GROUP}"
+          -backend-config="storage_account_name=${TFSTATE_STORAGE_ACCOUNT}"
+          -backend-config="container_name=${TFSTATE_CONTAINER}"
+          -backend-config="key=apps/${APP_KEY}.tfstate"
+          -backend-config="use_azuread_auth=true"
+
+      - name: terraform destroy
+        run: |
+          terraform plan -destroy -lock-timeout=5m -var-file=destroy.tfvars.json -out=tfplan
+          terraform apply -lock-timeout=5m tfplan
+          echo "Destroyed. Now run: python -m tools.lzconfig release $APP_KEY" >> "$GITHUB_STEP_SUMMARY"

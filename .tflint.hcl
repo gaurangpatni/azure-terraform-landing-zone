@@ -2,12 +2,13 @@
 # Run locally: tflint --init && tflint --recursive --config "$(pwd)/.tflint.hcl"
 
 config {
-  # Lint module calls too, so env roots are checked with real module inputs.
+  # Lint calls to this repository's own modules with their real inputs.
+  # The AVM VNet module comes from the registry and is linted by Microsoft.
   call_module_type = "local"
 }
 
-# Built-in Terraform language rules. "all" includes naming conventions,
-# documented variables and outputs, and standard module structure.
+# Built-in Terraform language rules: naming, documented variables and outputs,
+# standard module structure.
 plugin "terraform" {
   enabled = true
   preset  = "all"
@@ -21,10 +22,10 @@ plugin "azurerm" {
   source  = "github.com/terraform-linters/tflint-ruleset-azurerm"
 }
 
-# Not used: prevent_destroy cannot be switched per environment, so it would
-# block the documented dev teardown. Key Vault data is protected instead by
-# purge protection plus soft delete (recoverable for up to 90 days), and
-# destroys only run through the approval-gated deploy workflow.
+# Not used: prevent_destroy cannot be switched per environment, and dev apps
+# must be removable through the destroy workflow. Data is protected by Key
+# Vault purge protection, database backups and the approval-gated pipeline.
+# The state storage account in bootstrap/ does use prevent_destroy.
 rule "azurerm_resources_missing_prevent_destroy" {
   enabled = false
 }
