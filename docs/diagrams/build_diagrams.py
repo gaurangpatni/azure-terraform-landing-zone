@@ -2,6 +2,7 @@
 """Build the animated SVG diagrams used in the README.
 
 Writes docs/images/<name>-dark.svg and docs/images/<name>-light.svg for:
+current-state (the business case, with each problem lit up in turn),
 architecture (hub and spoke with the three app patterns) and
 flow (Excel workbook to Azure through pull request and pipeline).
 
@@ -216,6 +217,18 @@ class Svg:
         self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8">'
                  f'<path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="{color}"/></g>')
 
+    def icon_search(self, x, y, color, s=1.0):
+        self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8">'
+                 f'<circle cx="10" cy="10" r="7.5"/><path d="M15.5 15.5 L23 23"/></g>')
+
+    def icon_mail(self, x, y, color, s=1.0):
+        self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8">'
+                 f'<rect x="1" y="4" width="26" height="18" rx="2.5"/><path d="M2 6 L14 15 L26 6"/></g>')
+
+    def icon_clock(self, x, y, color, s=1.0):
+        self.add(f'<g transform="translate({x},{y}) scale({s})" fill="none" stroke="{color}" stroke-width="1.8">'
+                 f'<circle cx="12" cy="12" r="11"/><path d="M12 5 V12 L17 15"/></g>')
+
     # ---- output -----------------------------------------------------------
 
     def render(self) -> str:
@@ -245,6 +258,112 @@ def header(s: Svg, kicker: str, title: str, sub: str) -> None:
     s.text(40, 44, kicker.upper(), size=12, color=c["accent"], weight=700)
     s.text(40, 72, title, size=22, color=c["text"], weight=700)
     s.text(40, 96, sub, size=13.5, color=c["muted"])
+
+
+# ---------------------------------------------------------------------------
+# business case: how environments are built today, with the problems lit up
+# ---------------------------------------------------------------------------
+
+def current_state(theme: str) -> str:
+    s = Svg(1200, 680, theme,
+            "Current state: every app environment is built by hand, and each one is different",
+            "Scenario. A product team emails a request for a new app; it waits weeks in the platform team's queue; "
+            "an engineer builds the network, database and virtual machines by hand in the Azure portal. Four example "
+            "apps end up different: two share an IP range, two databases are reachable from the internet, tags are "
+            "missing and some VMs use a shared admin password. The yearly audit finds this months later. Cost: slow "
+            "onboarding, audit findings, security exposure and resources nobody owns.")
+    c = s.c
+    header(s, "Business case · today", "Every app environment is built by hand, and no two are the same",
+           "Legal-services company, 100+ three-tier apps, a small platform team. Requests arrive by email; nothing checks the result.")
+
+    cycle = 12.0
+    y, h = 128, 118
+    cy = y + h / 2
+    # The request: quick to send, then stuck in the queue, then built, then the audit.
+    s.packet(f"M150 {cy} L440 {cy} L740 {cy} L1040 {cy}", c["amber"], dur=cycle, r=5,
+             key_points="0;0.33;0.33;0.66;0.66;1", key_times=kt(0.06, 0.40, 0.48, 0.60, 0.72))
+    nodes = [
+        (40, 220, "Product team", ["emails a request", "for a new app"], "mail", c["accent"], None),
+        (320, 240, "Ticket queue", ["waits behind every", "other team's request"], "clock", c["amber"], c["amber"]),
+        (620, 240, "Platform engineer", ["builds network, DB and", "VMs by hand in the portal"], "person", c["accent"], None),
+        (920, 240, "Yearly audit", ["finds the gaps", "after go-live"], "search", c["red"], c["red"]),
+    ]
+    for x, w, title, lines, icon, col, stroke in nodes:
+        s.rect(x, y, w, h, stroke=stroke)
+        getattr(s, f"icon_{icon}")(x + w / 2 - 13, y + 14, col)
+        s.text(x + w / 2, y + 64, title, size=15, weight=600, anchor="middle")
+        for j, l in enumerate(lines):
+            s.text(x + w / 2, y + 86 + j * 18, l, size=12, color=c["muted"], anchor="middle")
+    s.line(f"M260 {cy} H318", color=c["muted"])
+    s.line(f"M560 {cy} H618", color=c["amber"], dash=True)
+    s.text(589, cy - 12, "weeks", size=11, color=c["amber"], anchor="middle", weight=600)
+    s.line(f"M860 {cy} H918", color=c["red"], dash=True)
+    s.text(889, cy - 12, "months", size=11, color=c["red"], anchor="middle", weight=600)
+    s.text(889, cy + 22, "later", size=11, color=c["red"], anchor="middle", weight=600)
+
+    # Four hand-built apps. Each problem lights up in turn, with its audit finding.
+    gx, gy, gw, gh = 40, 276, 600, 236
+    s.rect(gx, gy, gw, gh)
+    s.text(gx + 18, gy + 28, "Four apps, built four different ways", size=14, weight=700)
+    cols = [(gx + 18, "App"), (gx + 172, "IP range"), (gx + 304, "Database"), (gx + 394, "Tags"), (gx + 486, "VM sign-in")]
+    for x, label in cols:
+        s.text(x, gy + 56, label, size=11.5, color=c["muted"], weight=600)
+    # (app, ip, ip_ok, db, db_ok, tags_ok, signin, signin_ok); problem order matches the findings list
+    rows = [
+        ("Case management", "10.1.0.0/16", False, "private", True, True, "Entra ID", True),
+        ("Settlement payments", "10.1.0.0/16", False, "public", False, True, "shared pwd", False),
+        ("Documents", "10.2.0.0/16", True, "private", True, False, "shared pwd", False),
+        ("Client portal", "10.3.0.0/16", True, "public", False, False, "Entra ID", True),
+    ]
+    finding_of = {"ip": 0, "db": 1, "signin": 2, "tags": 3}
+    steps = 5  # four findings plus "no change history"
+    on = lambda i: 0.06 + i * 0.18  # noqa: E731
+    for r, (app, ip, ip_ok, db, db_ok, tags_ok, signin, signin_ok) in enumerate(rows):
+        yy = gy + 88 + r * 38
+        s.text(cols[0][0], yy, app, size=12.5)
+        cells = [(cols[1][0], ip, ip_ok, "ip", 120), (cols[2][0], db, db_ok, "db", 72),
+                 (cols[3][0], "complete" if tags_ok else "missing", tags_ok, "tags", 72),
+                 (cols[4][0], signin, signin_ok, "signin", 92)]
+        for x, label, ok, key, w in cells:
+            (s.icon_check if ok else s.icon_cross)(x + 6, yy - 4, c["green"] if ok else c["red"], r=6)
+            s.text(x + 17, yy, label, size=11.5, mono=(key == "ip"), color=c["text"] if ok else c["red"])
+            if not ok:
+                i = finding_of[key]
+                s.glow(x - 4, yy - 17, w + 8, 26, c["red"], cycle, on(i), on(i) + 0.15, rx=6, sw=2)
+
+    # What the audit finds
+    fx, fy, fw, fh = 660, 276, 500, 236
+    s.rect(fx, fy, fw, fh, stroke=c["red"])
+    s.text(fx + 18, fy + 28, "Found in the audit, not when the app was built", size=14, weight=700, color=c["red"])
+    finds = ["Two apps share 10.1.0.0/16: they can't both peer to the hub",
+             "Payment and portal databases reachable from the internet",
+             "VMs use a shared admin password; no record of who signed in",
+             "Resources without an owner or cost centre keep billing",
+             "No record of who changed what, or when"]
+    for i, f in enumerate(finds):
+        yy = fy + 62 + i * 36
+        s.icon_cross(fx + 26, yy - 4, c["red"], r=7)
+        s.text(fx + 42, yy, f, size=12.2)
+        s.glow(fx + 8, yy - 20, fw - 16, 30, c["red"], cycle, on(i), on(i) + 0.15, rx=6, sw=2)
+    assert len(finds) == steps
+
+    # Business impact
+    s.text(40, 546, "What this costs the business", size=14, weight=700)
+    impacts = [("Slow onboarding", "every new app is a ticket", "queue and a hand-built build"),
+               ("Audit findings", "no common controls and no", "change history across 100+ apps"),
+               ("Security exposure", "public databases and shared", "passwords are found late"),
+               ("Cost leakage", "nobody owns untagged", "resources, so they keep running")]
+    iw, gap = 272, 12
+    for i, (t, l1, l2) in enumerate(impacts):
+        x = 40 + i * (iw + gap)
+        s.rect(x, 562, iw, 84, stroke=c["red"])
+        s.add(f'<rect x="{x}" y="562" width="{iw}" height="84" rx="10" fill="{c["red"]}" fill-opacity="{c["tint"]*0.6}"/>')
+        s.icon_warn(x + 14, 574, c["red"], 0.8)
+        s.text(x + 42, 590, t, size=14, weight=700, color=c["red"])
+        s.text(x + 14, 613, l1, size=12)
+        s.text(x + 14, 631, l2, size=12)
+        s.glow(x - 3, 559, iw + 6, 90, c["red"], 8.0, i * 0.25, i * 0.25 + 0.2, rx=12)
+    return s.render()
 
 
 # ---------------------------------------------------------------------------
@@ -404,7 +523,7 @@ def flow(theme: str) -> str:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn in {"architecture": architecture, "flow": flow}.items():
+    for name, fn in {"current-state": current_state, "architecture": architecture, "flow": flow}.items():
         for theme in THEMES:
             path = OUT / f"{name}-{theme}.svg"
             path.write_text(fn(theme), encoding="utf-8")

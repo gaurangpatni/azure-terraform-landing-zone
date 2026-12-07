@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="t d"><title id="t">Current state: every app environment is built by hand, and each one is different</title><desc id="d">Scenario. A product team emails a request for a new app; it waits weeks in the platform team's queue; an engineer builds the network, database and virtual machines by hand in the Azure portal. Four example apps end up different: two share an IP range, two databases are reachable from the internet, tags are missing and some VMs use a shared admin password. The yearly audit finds this months later. Cost: slow onboarding, audit findings, security exposure and resources nobody owns.</desc><style>.s{font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;}.m{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}@media (prefers-reduced-motion: reduce){.motion{display:none;}}</style><defs><marker id="arrow-7D8590" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7D8590"/></marker><marker id="arrow-D29922" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#D29922"/></marker><marker id="arrow-F85149" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#F85149"/></marker></defs><rect width="1200" height="680" rx="14" fill="#0D1117" stroke="#30363D"/><text x="40" y="44" class="s" font-size="12" font-weight="700" fill="#2F81F7" text-anchor="start">BUSINESS CASE · TODAY</text>
+<text x="40" y="72" class="s" font-size="22" font-weight="700" fill="#E6EDF3" text-anchor="start">Every app environment is built by hand, and no two are the same</text>
+<text x="40" y="96" class="s" font-size="13.5" font-weight="400" fill="#7D8590" text-anchor="start">Legal-services company, 100+ three-tier apps, a small platform team. Requests arrive by email; nothing checks the result.</text>
+<g class="motion"><circle r="5" fill="#D29922"><animateMotion dur="12.0s" begin="0s" repeatCount="indefinite" path="M150 187.0 L440 187.0 L740 187.0 L1040 187.0" keyPoints="0;0.33;0.33;0.66;0.66;1" keyTimes="0;0.06;0.4;0.48;0.6;0.72;1" calcMode="linear"/></circle><circle r="11.0" fill="#D29922" opacity="0.18"><animateMotion dur="12.0s" begin="0s" repeatCount="indefinite" path="M150 187.0 L440 187.0 L740 187.0 L1040 187.0" keyPoints="0;0.33;0.33;0.66;0.66;1" keyTimes="0;0.06;0.4;0.48;0.6;0.72;1" calcMode="linear"/></circle></g>
+<rect x="40" y="128" width="220" height="118" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(137.0,142) scale(1.0)" fill="none" stroke="#2F81F7" stroke-width="1.8"><rect x="1" y="4" width="26" height="18" rx="2.5"/><path d="M2 6 L14 15 L26 6"/></g>
+<text x="150.0" y="192" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Product team</text>
+<text x="150.0" y="214" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">emails a request</text>
+<text x="150.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">for a new app</text>
+<rect x="320" y="128" width="240" height="118" rx="10" fill="#161B22" stroke="#D29922" stroke-width="1.2"/>
+<g transform="translate(427.0,142) scale(1.0)" fill="none" stroke="#D29922" stroke-width="1.8"><circle cx="12" cy="12" r="11"/><path d="M12 5 V12 L17 15"/></g>
+<text x="440.0" y="192" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Ticket queue</text>
+<text x="440.0" y="214" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">waits behind every</text>
+<text x="440.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">other team's request</text>
+<rect x="620" y="128" width="240" height="118" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<g transform="translate(727.0,142) scale(1.0)" fill="none" stroke="#2F81F7" stroke-width="1.8"><circle cx="12" cy="8" r="5"/><path d="M2 26 C2 17 22 17 22 26"/></g>
+<text x="740.0" y="192" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Platform engineer</text>
+<text x="740.0" y="214" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">builds network, DB and</text>
+<text x="740.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">VMs by hand in the portal</text>
+<rect x="920" y="128" width="240" height="118" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<g transform="translate(1027.0,142) scale(1.0)" fill="none" stroke="#F85149" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path d="M15.5 15.5 L23 23"/></g>
+<text x="1040.0" y="192" class="s" font-size="15" font-weight="600" fill="#E6EDF3" text-anchor="middle">Yearly audit</text>
+<text x="1040.0" y="214" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">finds the gaps</text>
+<text x="1040.0" y="232" class="s" font-size="12" font-weight="400" fill="#7D8590" text-anchor="middle">after go-live</text>
+<path d="M260 187.0 H318" fill="none" stroke="#7D8590" stroke-width="1.6" marker-end="url(#arrow-7D8590)" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M560 187.0 H618" fill="none" stroke="#D29922" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrow-D29922)" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="589" y="175.0" class="s" font-size="11" font-weight="600" fill="#D29922" text-anchor="middle">weeks</text>
+<path d="M860 187.0 H918" fill="none" stroke="#F85149" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrow-F85149)" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="889" y="175.0" class="s" font-size="11" font-weight="600" fill="#F85149" text-anchor="middle">months</text>
+<text x="889" y="209.0" class="s" font-size="11" font-weight="600" fill="#F85149" text-anchor="middle">later</text>
+<rect x="40" y="276" width="600" height="236" rx="10" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+<text x="58" y="304" class="s" font-size="14" font-weight="700" fill="#E6EDF3" text-anchor="start">Four apps, built four different ways</text>
+<text x="58" y="332" class="s" font-size="11.5" font-weight="600" fill="#7D8590" text-anchor="start">App</text>
+<text x="212" y="332" class="s" font-size="11.5" font-weight="600" fill="#7D8590" text-anchor="start">IP range</text>
+<text x="344" y="332" class="s" font-size="11.5" font-weight="600" fill="#7D8590" text-anchor="start">Database</text>
+<text x="434" y="332" class="s" font-size="11.5" font-weight="600" fill="#7D8590" text-anchor="start">Tags</text>
+<text x="526" y="332" class="s" font-size="11.5" font-weight="600" fill="#7D8590" text-anchor="start">VM sign-in</text>
+<text x="58" y="364" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Case management</text>
+<g transform="translate(218,360)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="229" y="364" class="m" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">10.1.0.0/16</text>
+<rect class="motion" x="208" y="347" width="128" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0599;0.06;0.21;0.24;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(350,360)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="361" y="364" class="s" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">private</text>
+<g transform="translate(440,360)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="451" y="364" class="s" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">complete</text>
+<g transform="translate(532,360)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="543" y="364" class="s" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Entra ID</text>
+<text x="58" y="402" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Settlement payments</text>
+<g transform="translate(218,398)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="229" y="402" class="m" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">10.1.0.0/16</text>
+<rect class="motion" x="208" y="385" width="128" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0599;0.06;0.21;0.24;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(350,398)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="361" y="402" class="s" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">public</text>
+<rect class="motion" x="340" y="385" width="80" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2399;0.24;0.39;0.42;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(440,398)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="451" y="402" class="s" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">complete</text>
+<g transform="translate(532,398)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="543" y="402" class="s" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">shared pwd</text>
+<rect class="motion" x="522" y="385" width="100" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4199;0.42;0.57;0.6;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<text x="58" y="440" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Documents</text>
+<g transform="translate(218,436)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="229" y="440" class="m" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">10.2.0.0/16</text>
+<g transform="translate(350,436)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="361" y="440" class="s" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">private</text>
+<g transform="translate(440,436)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="451" y="440" class="s" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">missing</text>
+<rect class="motion" x="430" y="423" width="80" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5999;0.6;0.75;0.78;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(532,436)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="543" y="440" class="s" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">shared pwd</text>
+<rect class="motion" x="522" y="423" width="100" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4199;0.42;0.57;0.6;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<text x="58" y="478" class="s" font-size="12.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Client portal</text>
+<g transform="translate(218,474)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="229" y="478" class="m" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">10.3.0.0/16</text>
+<g transform="translate(350,474)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="361" y="478" class="s" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">public</text>
+<rect class="motion" x="340" y="461" width="80" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2399;0.24;0.39;0.42;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(440,474)"><circle r="6" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.2800000000000002 -2.2800000000000002 L2.2800000000000002 2.2800000000000002 M2.2800000000000002 -2.2800000000000002 L-2.2800000000000002 2.2800000000000002" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="451" y="478" class="s" font-size="11.5" font-weight="400" fill="#F85149" text-anchor="start">missing</text>
+<rect class="motion" x="430" y="461" width="80" height="26" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5999;0.6;0.75;0.78;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(532,474)"><circle r="6" fill="#3FB950" fill-opacity="0.15" stroke="#3FB950" stroke-width="1.6"/><path d="M-2.7 0 l1.7999999999999998 2.0999999999999996 l3.5999999999999996 -4.199999999999999" fill="none" stroke="#3FB950" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="543" y="478" class="s" font-size="11.5" font-weight="400" fill="#E6EDF3" text-anchor="start">Entra ID</text>
+<rect x="660" y="276" width="500" height="236" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<text x="678" y="304" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Found in the audit, not when the app was built</text>
+<g transform="translate(686,334)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="702" y="338" class="s" font-size="12.2" font-weight="400" fill="#E6EDF3" text-anchor="start">Two apps share 10.1.0.0/16: they can't both peer to the hub</text>
+<rect class="motion" x="668" y="318" width="484" height="30" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0599;0.06;0.21;0.24;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(686,370)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="702" y="374" class="s" font-size="12.2" font-weight="400" fill="#E6EDF3" text-anchor="start">Payment and portal databases reachable from the internet</text>
+<rect class="motion" x="668" y="354" width="484" height="30" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2399;0.24;0.39;0.42;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(686,406)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="702" y="410" class="s" font-size="12.2" font-weight="400" fill="#E6EDF3" text-anchor="start">VMs use a shared admin password; no record of who signed in</text>
+<rect class="motion" x="668" y="390" width="484" height="30" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4199;0.42;0.57;0.6;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(686,442)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="702" y="446" class="s" font-size="12.2" font-weight="400" fill="#E6EDF3" text-anchor="start">Resources without an owner or cost centre keep billing</text>
+<rect class="motion" x="668" y="426" width="484" height="30" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5999;0.6;0.75;0.78;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<g transform="translate(686,478)"><circle r="7" fill="#F85149" fill-opacity="0.15" stroke="#F85149" stroke-width="1.6"/><path d="M-2.66 -2.66 L2.66 2.66 M2.66 -2.66 L-2.66 2.66" stroke="#F85149" stroke-width="1.8" stroke-linecap="round"/></g>
+<text x="702" y="482" class="s" font-size="12.2" font-weight="400" fill="#E6EDF3" text-anchor="start">No record of who changed what, or when</text>
+<rect class="motion" x="668" y="462" width="484" height="30" rx="6" fill="none" stroke="#F85149" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7799;0.78;0.93;0.96;1" dur="12.0s" repeatCount="indefinite"/></rect>
+<text x="40" y="546" class="s" font-size="14" font-weight="700" fill="#E6EDF3" text-anchor="start">What this costs the business</text>
+<rect x="40" y="562" width="272" height="84" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="40" y="562" width="272" height="84" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(54,574) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="82" y="590" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Slow onboarding</text>
+<text x="54" y="613" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">every new app is a ticket</text>
+<text x="54" y="631" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">queue and a hand-built build</text>
+<rect class="motion" x="37" y="559" width="278" height="90" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.0001;0.0001;0.2;0.23;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect x="324" y="562" width="272" height="84" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="324" y="562" width="272" height="84" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(338,574) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="366" y="590" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Audit findings</text>
+<text x="338" y="613" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">no common controls and no</text>
+<text x="338" y="631" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">change history across 100+ apps</text>
+<rect class="motion" x="321" y="559" width="278" height="90" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2499;0.25;0.45;0.48;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect x="608" y="562" width="272" height="84" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="608" y="562" width="272" height="84" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(622,574) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="650" y="590" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Security exposure</text>
+<text x="622" y="613" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">public databases and shared</text>
+<text x="622" y="631" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">passwords are found late</text>
+<rect class="motion" x="605" y="559" width="278" height="90" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.4999;0.5;0.7;0.73;1" dur="8.0s" repeatCount="indefinite"/></rect>
+<rect x="892" y="562" width="272" height="84" rx="10" fill="#161B22" stroke="#F85149" stroke-width="1.2"/>
+<rect x="892" y="562" width="272" height="84" rx="10" fill="#F85149" fill-opacity="0.096"/>
+<g transform="translate(906,574) scale(0.8)" fill="none" stroke="#F85149" stroke-width="1.8"><path d="M12 2 L23 22 H1 Z" stroke-linejoin="round"/><path d="M12 9 V15"/><circle cx="12" cy="18.5" r="0.9" fill="#F85149"/></g>
+<text x="934" y="590" class="s" font-size="14" font-weight="700" fill="#F85149" text-anchor="start">Cost leakage</text>
+<text x="906" y="613" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">nobody owns untagged</text>
+<text x="906" y="631" class="s" font-size="12" font-weight="400" fill="#E6EDF3" text-anchor="start">resources, so they keep running</text>
+<rect class="motion" x="889" y="559" width="278" height="90" rx="12" fill="none" stroke="#F85149" stroke-width="2.4" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7499;0.75;0.95;0.98;1" dur="8.0s" repeatCount="indefinite"/></rect></svg>
