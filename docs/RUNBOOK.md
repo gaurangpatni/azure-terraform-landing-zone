@@ -1,578 +1,451 @@
-# Runbook: deploy the landing zone from scratch
+# Runbook: from an empty Azure subscription to running app landing zones
 
-> **Status of this runbook.** It has **not** been run by this repository's CI. CI only checks the code (format, validate, unit tests, lint, security scan) and never logs in to Azure. Follow the steps carefully, read the expected result after each one, and use the troubleshooting table at the end if something differs.
+> **Status of this runbook.** It has **not** been run end to end by this repository's CI. CI proves the code is valid, tested and scanned, and plans every app against mocked Azure APIs. The commands below follow current `az`, `terraform` and `gh` syntax. Read the **Check** after each step and use [Troubleshooting](#troubleshooting) if something differs.
 
-Everything runs in **Azure Cloud Shell** (Bash) in your browser. You do not need to install anything on your computer.
+**Who this is for:** someone who has never used Terraform or this repository. Every step says **what** to do, **why**, and how to **check** it worked.
+
+**How the work is split:**
+
+| Part | Who | How often | Where |
+|---|---|---|---|
+| [A. Prerequisites](#part-a-prerequisites) | platform engineer | once | Azure portal, your computer |
+| [B. One-time setup](#part-b-one-time-setup) | platform engineer | once | your computer, then GitHub |
+| [C. Add or change an app](#part-c-add-or-change-an-app) | architect + reviewer | every app | Excel, pull request |
+| [D. Remove an app](#part-d-remove-an-app) | platform engineer | rarely | pull request, Actions tab |
+| [E. Going live and growing](#part-e-going-live-and-growing) | platform team | once per stage | workbook, Azure |
+
+Only Part B touches Azure from your computer, and only once: the pipeline cannot sign in to Azure until something has created its identity. After that, every change is a row in Excel and a pull request.
+
+**Cost warning.** This deploys real, billed resources. The `trial` profile leaves out Azure Firewall and Azure Bastion (billed per hour even when idle), but private endpoints, App Service plans, databases, VMs and Application Gateway are billed while they exist. The example workbook includes an Application Gateway WAF (two apps) and VM scale sets; delete those rows if you only want to see the platform. Check prices in the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) and run [Clean up](#clean-up) when you are done.
+
+**Conventions:** replace `<values in angle brackets>`. Lines starting with `#` in code blocks are comments. Commands are for Bash (macOS, Linux, or Git Bash/WSL on Windows).
 
 ## Contents
 
-- [Before you start](#before-you-start)
-- [Step 1. Open Cloud Shell and pick the subscription](#step-1-open-cloud-shell-and-pick-the-subscription)
-- [Step 2. Create a safety budget alert](#step-2-create-a-safety-budget-alert)
-- [Step 3. Register resource providers](#step-3-register-resource-providers)
-- [Step 4. Create the Terraform state storage](#step-4-create-the-terraform-state-storage)
-- [Step 5. Get the code and check Terraform](#step-5-get-the-code-and-check-terraform)
-- [Step 6. Deploy the platform root](#step-6-deploy-the-platform-root)
-- [Step 7. Deploy dev](#step-7-deploy-dev)
-- [Step 8. Verify](#step-8-verify)
-- [Step 9. Create the GitHub OIDC identities](#step-9-create-the-github-oidc-identities)
-- [Step 10. Configure the GitHub repository](#step-10-configure-the-github-repository)
-- [Step 11. Promote to prod with an approval](#step-11-promote-to-prod-with-an-approval)
-- [Step 12. Tear everything down](#step-12-tear-everything-down)
+- [Part A. Prerequisites](#part-a-prerequisites)
+- [Part B. One-time setup](#part-b-one-time-setup)
+- [Part C. Add or change an app](#part-c-add-or-change-an-app)
+- [Part D. Remove an app](#part-d-remove-an-app)
+- [Part E. Going live and growing](#part-e-going-live-and-growing)
 - [Troubleshooting](#troubleshooting)
-
-## Before you start
-
-**You need**
-
-| What | Why |
-|---|---|
-| An Azure subscription where you have the **Owner** role | You create role assignments and policy assignments. Contributor alone is not enough. |
-| Permission to create **app registrations** in Microsoft Entra ID | For passwordless GitHub sign-in (step 9). In many tenants every user can; if not, ask an admin. |
-| A **GitHub account** with your own copy of this repository (fork, or a new repo with these files) | The workflows run there. Use a **public** repo: required reviewers on environments are free for public repos. |
-| An email address | For budget alerts. |
-
-**Cost warning.** This deploys real, billed resources. With the defaults (`enable_firewall = false`, `enable_bastion = false`) the main hourly costs are the three **private endpoints** (one per Key Vault) and **Log Analytics** ingestion. Virtual networks, peering at low traffic, NSGs, policy assignments and budgets cost little or nothing. **Azure Firewall and Azure Bastion are billed per hour while they exist**, even with no traffic; leave them off unless you need them. Check current prices for your region in the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/). Run [step 12](#step-12-tear-everything-down) when you are done.
-
-**Time:** about 60-90 minutes the first time.
-
-**Conventions in this guide**
-
-- Lines that start with `#` inside a code block are comments; you do not need to type them.
-- Replace values in `<angle brackets>` with your own.
-- Each step shows **What**, **Why**, the **Command**, and the **Expected result**.
+- [Clean up](#clean-up)
 
 ---
 
-## Step 1. Open Cloud Shell and pick the subscription
+## Part A. Prerequisites
 
-**What.** Open a Bash Cloud Shell and make sure commands target the right subscription.
+### A1. Azure subscriptions and your role
 
-**Why.** Cloud Shell is already signed in as you and has `az`, `terraform`, `git` and `gh` installed. Picking the subscription first avoids deploying into the wrong one.
+**What.** At least one Azure subscription where you are **Owner**. One is enough to start: the same subscription can be the platform subscription and the default app subscription.
 
-**Command.**
+**Why.** Setup creates role assignments and Azure Policy assignments. Contributor cannot do either.
 
-1. Go to <https://shell.azure.com> and choose **Bash**. If asked about storage, choose **No storage account required** (or accept the default).
-2. Run:
+**Do.** Sign in to the [Azure portal](https://portal.azure.com) → **Subscriptions** → your subscription → **Access control (IAM)** → **View my access**. No subscription yet? Start with an [Azure free account](https://azure.microsoft.com/free/).
+
+**Check.** Your account shows the **Owner** role at subscription scope. Note the **Subscription ID** (a GUID).
+
+Docs: [Assign Azure roles in the portal](https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal), [Azure built-in roles](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles).
+
+### A2. Tools on your computer
+
+**What.** Install five free tools and Excel (or LibreOffice Calc).
+
+| Tool | Version | Install | Check |
+|---|---|---|---|
+| Git | any recent | [git-scm.com/downloads](https://git-scm.com/downloads) | `git --version` |
+| Python | 3.12 or newer | [python.org/downloads](https://www.python.org/downloads/) | `python3 --version` |
+| Terraform | 1.9 or newer | [developer.hashicorp.com/terraform/install](https://developer.hashicorp.com/terraform/install) | `terraform version` |
+| Azure CLI | 2.60 or newer | [Install the Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) | `az version` |
+| GitHub CLI (optional) | any recent | [cli.github.com](https://cli.github.com/) | `gh --version` |
+| Excel or [LibreOffice Calc](https://www.libreoffice.org/download/) | any | | opens `.xlsx` with dropdowns |
+
+**Why.** Python runs the Excel converter; Terraform and the Azure CLI run the one-time bootstrap; the GitHub CLI saves typing in B8 (the web UI works too).
+
+**Check.** Every command in the last column prints a version.
+
+### A3. Register Azure resource providers
+
+**What.** Tell each subscription you will use which Azure services it may create.
+
+**Why.** New subscriptions only have a few providers registered. Terraform fails with `MissingSubscriptionRegistration` otherwise.
+
+**Do.**
 
 ```bash
-az account show --query "{name:name, id:id, tenant:tenantId, user:user.name}" -o table
-az account list --query "[].{name:name, id:id, isDefault:isDefault}" -o table
-```
-
-3. If the default is not the subscription you want:
-
-```bash
+az login
 az account set --subscription "<subscription-id>"
-```
-
-4. Save the values you will reuse into a small file, so you can reload them if Cloud Shell times out:
-
-```bash
-cat > ~/lz.env <<EOF
-export LOCATION=eastus2
-export SUB_ID=$(az account show --query id -o tsv)
-export TENANT_ID=$(az account show --query tenantId -o tsv)
-export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
-export STATE_RG=rg-tfstate-eus2
-export STATE_SA=sttfstate$(az account show --query id -o tsv | tr -d '-' | cut -c1-12)
-export STATE_CONTAINER=tfstate
-export ALERT_EMAIL=<your-email@example.com>
-export GH_REPO=<your-github-user>/azure-terraform-landing-zone
-EOF
-nano ~/lz.env      # fix ALERT_EMAIL and GH_REPO, then Ctrl+O, Enter, Ctrl+X
-source ~/lz.env
-```
-
-**Expected result.** `az account show` prints one row with your subscription name and ID. `echo $STATE_SA` prints a name like `sttfstate1a2b3c4d5e6f` (lowercase letters and digits, 21 characters).
-
-> If Cloud Shell disconnects later, run `source ~/lz.env` before continuing.
-
----
-
-## Step 2. Create a safety budget alert
-
-**What.** A monthly budget on the subscription that emails you when actual spend passes 80 % of a small amount.
-
-**Why.** It is the first thing to create so that any mistake later is noticed quickly. The landing zone creates its own budget in step 6; this one also covers the time before that and stays until teardown.
-
-**Command.**
-
-```bash
-source ~/lz.env
-START=$(date -u +%Y-%m-01T00:00:00Z)
-az rest --method put \
-  --url "https://management.azure.com/subscriptions/${SUB_ID}/providers/Microsoft.Consumption/budgets/bootstrap-budget?api-version=2023-05-01" \
-  --body "{\"properties\":{\"category\":\"Cost\",\"amount\":20,\"timeGrain\":\"Monthly\",\"timePeriod\":{\"startDate\":\"${START}\"},\"notifications\":{\"actual80\":{\"enabled\":true,\"operator\":\"GreaterThanOrEqualTo\",\"threshold\":80,\"thresholdType\":\"Actual\",\"contactEmails\":[\"${ALERT_EMAIL}\"]}}}}"
-```
-
-Change `"amount":20` to a value that makes sense for you, in your billing currency.
-
-**Expected result.** JSON output that contains `"name": "bootstrap-budget"` and `"amount": 20.0`. You can also see it in the portal under **Cost Management > Budgets**.
-
----
-
-## Step 3. Register resource providers
-
-**What.** Turn on the Azure services this code uses, once per subscription.
-
-**Why.** The Terraform provider is set to `resource_provider_registrations = "none"` so the read-only CI identity does not need registration rights. Registration is therefore a one-time admin step.
-
-**Command.**
-
-```bash
-for rp in Microsoft.Network Microsoft.KeyVault Microsoft.OperationalInsights \
-          Microsoft.Insights Microsoft.Storage Microsoft.Consumption \
-          Microsoft.PolicyInsights Microsoft.ManagedIdentity; do
-  az provider register --namespace "$rp"
-done
-
-# Wait until all show "Registered" (can take a few minutes):
-for rp in Microsoft.Network Microsoft.KeyVault Microsoft.OperationalInsights \
-          Microsoft.Insights Microsoft.Storage Microsoft.Consumption \
-          Microsoft.PolicyInsights Microsoft.ManagedIdentity; do
-  echo "$rp: $(az provider show --namespace "$rp" --query registrationState -o tsv)"
+for ns in Microsoft.Network Microsoft.Compute Microsoft.Web Microsoft.App Microsoft.Storage \
+          Microsoft.KeyVault Microsoft.Sql Microsoft.DBforPostgreSQL Microsoft.DocumentDB \
+          Microsoft.OperationalInsights Microsoft.Insights Microsoft.ManagedIdentity \
+          Microsoft.PolicyInsights Microsoft.Consumption; do
+  az provider register --namespace "$ns"
 done
 ```
 
-**Expected result.** Every line ends in `Registered`. If some say `Registering`, wait a minute and run the second loop again.
+Repeat for each app subscription you put in the workbook.
+
+**Check.** After a few minutes every line says `Registered`:
+
+```bash
+az provider list --query "[?registrationState!='Registered' && starts_with(namespace,'Microsoft.')].namespace" -o tsv | grep -E "Network|Compute|Web|App$|Storage|KeyVault|Sql|PostgreSQL|DocumentDB|OperationalInsights|Insights|ManagedIdentity|PolicyInsights|Consumption" || echo "all registered"
+```
+
+Docs: [Resource providers and types](https://learn.microsoft.com/azure/azure-resource-manager/management/resource-providers-and-types). `Microsoft.App` is needed for the Functions Flex Consumption subnet delegation ([Functions networking options](https://learn.microsoft.com/azure/azure-functions/functions-networking-options)).
+
+### A4. Turn on encryption at host (only if you have IaaS rows)
+
+**What.** Register the `EncryptionAtHost` feature once per app subscription.
+
+**Why.** IaaS VMs encrypt their temporary disks and caches on the host. Azure rejects the VM scale set until the feature is registered.
+
+**Do.**
+
+```bash
+az feature register --namespace Microsoft.Compute --name EncryptionAtHost
+az feature show --namespace Microsoft.Compute --name EncryptionAtHost --query properties.state -o tsv   # repeat until Registered
+az provider register --namespace Microsoft.Compute
+```
+
+**Check.** The second command prints `Registered`. Docs: [Enable encryption at host with the Azure CLI](https://learn.microsoft.com/azure/virtual-machines/linux/disks-enable-host-based-encryption-cli).
+
+### A5. An Entra ID group per app team
+
+**What.** One Microsoft Entra ID security group for each app team, and its **object ID**.
+
+**Why.** The workbook column `admin_group_object_id` gives that group access to its app (Contributor in dev/test, Reader in prod) and makes it the database administrator. Access goes to groups, never to individual people.
+
+**Do.**
+
+```bash
+az ad group create --display-name "crm-admins" --mail-nickname "crm-admins"
+az ad group show --group "crm-admins" --query id -o tsv
+az ad group member add --group "crm-admins" --member-id "$(az ad signed-in-user show --query id -o tsv)"
+```
+
+**Check.** The second command prints a GUID. Copy it into the workbook in B3.
+
+### A6. Your own GitHub repository
+
+**What.** A copy of this repository in your GitHub account.
+
+**Why.** The pipeline runs in your repository, and the Azure identities created in B6 trust only that repository. A **public** repository gets required reviewers on environments for free.
+
+**Do.** On GitHub, select **Use this template** or **Fork**, then clone it:
+
+```bash
+git clone https://github.com/<owner>/<repo>.git
+cd <repo>
+```
+
+**Check.** `git remote -v` shows your repository.
 
 ---
 
-## Step 4. Create the Terraform state storage
+## Part B. One-time setup
 
-**What.** A resource group, a storage account and a container that hold Terraform state.
+### B1. Install the converter and run its tests
 
-**Why.** State must live outside the configuration it describes, be shared between you and CI, and be locked during runs. See [ADR 0005](adr/0005-remote-state-azure-storage.md).
+**What.** Create a Python virtual environment with the pinned, hash-checked dependencies.
 
-**Command.**
+**Why.** The converter turns the workbook into Terraform input. Running its tests first proves your Python setup matches CI.
+
+**Do.**
 
 ```bash
-source ~/lz.env
+python3 -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install --require-hashes -r requirements.txt
+python -m pytest -q tests
+```
 
-# 1. Resource group, with the four tags the landing zone requires
-az group create --name "$STATE_RG" --location "$LOCATION" \
-  --tags owner=platform-team environment=platform cost-centre=CC-0000 data-classification=internal
+**Check.** The last line says `35 passed`.
 
-# 2. Storage account: no public blob access, no shared keys, TLS 1.2, zone-redundant
-az storage account create --name "$STATE_SA" --resource-group "$STATE_RG" \
-  --location "$LOCATION" --sku Standard_ZRS --kind StorageV2 \
-  --min-tls-version TLS1_2 --https-only true \
-  --allow-blob-public-access false --allow-shared-key-access false
+### B2. Fill in the Platform sheet
 
-# 3. Versioning and soft delete, so a damaged or deleted state file can be recovered
-az storage account blob-service-properties update \
-  --account-name "$STATE_SA" --resource-group "$STATE_RG" \
-  --enable-versioning true \
-  --enable-delete-retention true --delete-retention-days 30 \
-  --enable-container-delete-retention true --container-delete-retention-days 30
+**What.** Open `config/landing-zone.xlsx` → sheet **Platform**. Column C explains every setting.
 
-# 4. Container (created through the management API, so no data-plane key is needed)
-az storage container-rm create --name "$STATE_CONTAINER" \
-  --storage-account "$STATE_SA" --resource-group "$STATE_RG"
+**Why.** These values are shared by every app: name prefix, region, address ranges, subscriptions, cost profile and policy mode.
 
-# 5. Give yourself data access to the container (Terraform uses Entra ID, not keys)
-SA_ID=$(az storage account show --name "$STATE_SA" --resource-group "$STATE_RG" --query id -o tsv)
-echo "export SA_ID=$SA_ID" >> ~/lz.env
-ME=$(az ad signed-in-user show --query id -o tsv)
-az role assignment create --assignee-object-id "$ME" --assignee-principal-type User \
+**Do.** Change at least:
+
+| Setting | Set it to |
+|---|---|
+| `org_prefix` | 2-5 lowercase letters, for example your company initials |
+| `platform_subscription_id`, `default_app_subscription_id` | your subscription ID from A1 (the same one is fine) |
+| `alert_email`, `platform_owner` | a mailbox you read |
+| `cost_profile` | `trial` to start |
+| `policy_mode` | `audit-only` for a first rollout into an existing subscription, else `enforce` |
+
+Leave the address ranges unless they overlap your company network: `hub_address_space` must be a `/22`, `spoke_address_pool` must not overlap it.
+
+**Check.** Save and close the file. Excel must be closed before the next step (it locks the file).
+
+### B3. Fill in the Apps sheet
+
+**What.** One row per application per environment. The four example rows show one of each pattern.
+
+**Why.** Each row becomes one app landing zone: resource group, spoke network, Key Vault, telemetry, budget, database and compute.
+
+**Do.** For each row, put the group object ID from A5 into `admin_group_object_id` and a real mailbox into `owner_email`. Use the dropdowns; hover over a column header to read its rules. To start cheaply, keep only the `events-dev` row (serverless, no Application Gateway).
+
+**Check.** Every dropdown cell shows a value from its list.
+
+### B4. Generate the Terraform input files
+
+**What.** Run the converter.
+
+**Why.** It checks every row, gives each new app an IP range from the lock file, and writes `config/generated/*.tfvars.json`, the only input Terraform reads.
+
+**Do.**
+
+```bash
+python -m tools.lzconfig generate
+git status --short config/
+```
+
+**Check.** It prints `ok: platform + N app landing zones written`. If it prints `The workbook has problems`, each line names the sheet, row and reason: fix the workbook and run it again. Warnings (for example a prod row on the trial profile) are allowed.
+
+### B5. Sign in to Azure
+
+**What.** Sign in with the Owner account from A1.
+
+**Why.** The bootstrap in B6 creates role assignments, which needs Owner. This is the only time Terraform runs with your own account.
+
+**Do.**
+
+```bash
+az login
+az account set --subscription "<platform-subscription-id>"
+az account show --query "{name:name, id:id, user:user.name}" -o table
+```
+
+**Check.** The table shows the platform subscription and your account.
+
+### B6. Run the bootstrap
+
+**What.** Create the Terraform state storage and the two identities GitHub Actions will use.
+
+**Why.** The pipeline signs in with OpenID Connect (OIDC): GitHub issues a short-lived token and Azure trusts it through federated credentials on two managed identities. There is no password or client secret anywhere. **plan** (read-only) is trusted for pull requests and `main`; **deploy** is trusted only inside the GitHub environments `platform`, `dev`, `test` and `prod`.
+
+**Do.**
+
+```bash
+cd bootstrap
+terraform init
+terraform plan -var="github_repository=<owner>/<repo>" -out=tfplan
+terraform apply tfplan
+terraform output github_variables
+cd ..
+```
+
+**Check.** The output lists seven values (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID_PLAN`, `AZURE_CLIENT_ID_DEPLOY`, `TFSTATE_*`, `AZURE_SUBSCRIPTION_ID`). In the portal, resource group `rg-<org>-tfstate-platform-<region>` holds a storage account and two managed identities.
+
+Docs: [Configuring OpenID Connect in Azure](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure), [azurerm backend](https://developer.hashicorp.com/terraform/language/backend/azurerm). The deploy identity's role-assignment rights carry a condition that blocks Owner, User Access Administrator and RBAC Administrator ([Microsoft's example](https://learn.microsoft.com/azure/role-based-access-control/delegate-role-assignments-examples)).
+
+### B7. Move the bootstrap state into Azure
+
+**What.** Copy the bootstrap's state file from your computer into the storage account it just created.
+
+**Why.** State on a laptop gets lost. Storage keys are disabled on the account, so you sign in with Entra ID and need a data role first.
+
+**Do.**
+
+```bash
+SA=$(terraform -chdir=bootstrap output -json github_variables | python3 -c "import json,sys;print(json.load(sys.stdin)['TFSTATE_STORAGE_ACCOUNT'])")
+RG=$(terraform -chdir=bootstrap output -json github_variables | python3 -c "import json,sys;print(json.load(sys.stdin)['TFSTATE_RESOURCE_GROUP'])")
+az role assignment create --assignee "$(az ad signed-in-user show --query id -o tsv)" \
   --role "Storage Blob Data Contributor" \
-  --scope "$SA_ID/blobServices/default/containers/$STATE_CONTAINER"
+  --scope "$(az storage account show -n "$SA" -g "$RG" --query id -o tsv)"
+printf 'terraform {\n  backend "azurerm" {}\n}\n' > bootstrap/backend.tf
+terraform -chdir=bootstrap init -migrate-state \
+  -backend-config="resource_group_name=$RG" -backend-config="storage_account_name=$SA" \
+  -backend-config="container_name=tfstate" -backend-config="key=bootstrap.tfstate" \
+  -backend-config="use_azuread_auth=true"
 ```
 
-**Expected result.**
+Role assignments can take up to five minutes to apply; if `init` says `AuthorizationPermissionMismatch`, wait and run it again. Answer `yes` when asked to copy the state.
 
-- Command 1 prints JSON with `"provisioningState": "Succeeded"`.
-- Command 2 prints JSON with `"allowBlobPublicAccess": false` and `"allowSharedKeyAccess": false`.
-- Command 3 prints JSON with `"isVersioningEnabled": true`.
-- Command 4 prints JSON with `"name": "tfstate"`.
-- Command 5 prints a role assignment with `"roleDefinitionName": "Storage Blob Data Contributor"` (or a `roleDefinitionId`).
+**Check.** In the portal: storage account → **Containers** → `tfstate` shows `bootstrap.tfstate`. Then delete the local copies: `rm bootstrap/terraform.tfstate bootstrap/terraform.tfstate.backup`.
 
-Role assignments can take up to 5 minutes to take effect. Wait a few minutes before step 6.
+### B8. Add the GitHub repository variables
 
----
+**What.** Store the seven bootstrap outputs as repository **variables** (not secrets: they are identifiers, not credentials).
 
-## Step 5. Get the code and check Terraform
+**Why.** The workflows read them to sign in and find the state. Until they exist, the Azure jobs are skipped and CI stays green.
 
-**What.** Clone your copy of the repository and make sure Terraform is new enough.
-
-**Why.** The code needs Terraform 1.9 or newer (it uses `terraform test` mocks and cross-variable validation). CI uses 1.17.3.
-
-**Command.**
+**Do** (GitHub CLI):
 
 ```bash
-source ~/lz.env
-cd ~
-git clone "https://github.com/${GH_REPO}.git"
-cd azure-terraform-landing-zone
-terraform version
+terraform -chdir=bootstrap output -json github_variables \
+  | python3 -c "import json,sys;[print(f'{k}={v}') for k,v in json.load(sys.stdin).items()]" > /tmp/lz-vars.env
+gh variable set -f /tmp/lz-vars.env --repo <owner>/<repo>
 ```
 
-If `terraform version` shows a version below 1.9.0, install a newer one into your home folder:
+Or in the browser: repository → **Settings** → **Secrets and variables** → **Actions** → **Variables** → **New repository variable**, once per value.
+
+**Check.** `gh variable list --repo <owner>/<repo>` shows all seven.
+
+### B9. Create the GitHub environments
+
+**What.** Create environments `platform`, `dev`, `test` and `prod`. Add yourself (or a team) as **required reviewer** on `platform` and `prod`, and allow only the `main` branch to deploy to them.
+
+**Why.** The deploy identity only works inside these environments, and a required reviewer must approve before anything reaches the platform or prod.
+
+**Do.** Repository → **Settings** → **Environments** → **New environment**. For `platform` and `prod`: tick **Required reviewers**; under **Deployment branches and tags** choose **Selected branches** and add `main`.
+
+**Check.** Four environments are listed. Docs: [Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+
+### B10. Add the break-glass SSH key (only if you have IaaS rows)
+
+**What.** A public SSH key for the VM scale sets, stored as the variable `SSH_PUBLIC_KEY`.
+
+**Why.** Azure requires a key on Linux VMs. People sign in with their Entra ID accounts through Bastion instead; the key is only for emergencies. Only the public half goes to GitHub.
+
+**Do.**
 
 ```bash
-TF_VERSION=1.17.3
-curl -sSLo /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip"
-mkdir -p ~/bin && unzip -o /tmp/terraform.zip -d ~/bin
-export PATH="$HOME/bin:$PATH"
-echo 'export PATH="$HOME/bin:$PATH"' >> ~/lz.env
-terraform version
+ssh-keygen -t ed25519 -f ~/.ssh/lz_breakglass -C "landing-zone break-glass"
+gh variable set SSH_PUBLIC_KEY --repo <owner>/<repo> < ~/.ssh/lz_breakglass.pub
 ```
 
-**Expected result.** `Terraform v1.9.0` or newer. A note that a newer version is available is fine.
+Keep `~/.ssh/lz_breakglass` (the private half) in your password manager.
 
----
+**Check.** `gh variable list` shows `SSH_PUBLIC_KEY`.
 
-## Step 6. Deploy the platform root
+### B11. First deployment
 
-**What.** Create the shared part: hub VNet, private DNS zone, Log Analytics, the platform Key Vault, Azure Policy assignments and the landing zone budget.
+**What.** Commit the workbook and generated files, push to `main`, and approve the deployment.
 
-**Why.** dev and prod look up the hub, the DNS zone and the workspace by name, so platform comes first.
+**Why.** The deploy workflow deploys the platform first (hub, logs, policy), then the apps. It deploys whatever files changed; on a first setup that is everything.
 
-**Command.**
-
-```bash
-source ~/lz.env
-cd ~/azure-terraform-landing-zone/envs/platform
-
-# 1. Your values (owner, cost centre, budget emails)
-cp terraform.tfvars.example terraform.tfvars
-nano terraform.tfvars     # set owner, cost_centre (e.g. CC-1042), budget_contact_emails
-
-# 2. Connect to the remote state
-terraform init \
-  -backend-config="resource_group_name=${STATE_RG}" \
-  -backend-config="storage_account_name=${STATE_SA}" \
-  -backend-config="container_name=${STATE_CONTAINER}" \
-  -backend-config="key=platform.tfstate"
-
-# 3. Review the plan, then apply exactly that plan
-terraform plan -out=tfplan
-terraform apply tfplan
-```
-
-**Expected result.**
-
-- `init` ends with `Terraform has been successfully initialized!` and creates `.terraform.lock.hcl`.
-- `plan` ends with `Plan: 23 to add, 0 to change, 0 to destroy.` (23 with the defaults; more if you turned on the firewall or Bastion).
-- `apply` takes about 5-10 minutes and ends with `Apply complete! Resources: 23 added, 0 changed, 0 destroyed.` followed by the outputs (`hub_virtual_network_id`, `log_analytics_workspace_id`, `platform_key_vault_uri`, ...).
-
----
-
-## Step 7. Deploy dev
-
-**What.** Create the dev spoke VNet, its peering to the hub, NSGs and the dev Key Vault with a private endpoint.
-
-**Why.** This is the first application landing zone. prod is the same code with larger address ranges.
-
-**Command.**
+**Do.**
 
 ```bash
-source ~/lz.env
-cd ~/azure-terraform-landing-zone/envs/dev
-cp terraform.tfvars.example terraform.tfvars
-nano terraform.tfvars     # set owner and cost_centre
-
-terraform init \
-  -backend-config="resource_group_name=${STATE_RG}" \
-  -backend-config="storage_account_name=${STATE_SA}" \
-  -backend-config="container_name=${STATE_CONTAINER}" \
-  -backend-config="key=dev.tfstate"
-
-terraform plan -out=tfplan
-terraform apply tfplan
-```
-
-**Expected result.** `Plan: 19 to add, 0 to change, 0 to destroy.` and then `Apply complete! Resources: 19 added, 0 changed, 0 destroyed.`
-
----
-
-## Step 8. Verify
-
-**What.** Check that what was built matches the design.
-
-**Why.** "Apply complete" only means Azure accepted the requests. These checks confirm the security and network settings.
-
-**Command and expected result.**
-
-```bash
-# Peering is connected in both directions
-az network vnet peering list --resource-group rg-lz-dev-eus2-network \
-  --vnet-name vnet-lz-dev-eus2-001 --query "[].{name:name, state:peeringState}" -o table
-```
-
-Expected: one row, `peer-vnet-lz-dev-eus2-001-to-hub`, state `Connected`.
-
-```bash
-# Key Vault: RBAC mode, purge protection, no public access
-KV=$(az keyvault list --resource-group rg-lz-dev-eus2-security --query "[0].name" -o tsv)
-az keyvault show --name "$KV" --query "{rbac:properties.enableRbacAuthorization, purgeProtection:properties.enablePurgeProtection, publicAccess:properties.publicNetworkAccess}" -o table
-```
-
-Expected: `True`, `True`, `Disabled`.
-
-```bash
-# Every resource group carries the four business tags
-az group list --query "[?starts_with(name,'rg-lz-')].{name:name, owner:tags.owner, env:tags.environment, cc:tags.\"cost-centre\", class:tags.\"data-classification\"}" -o table
-```
-
-Expected: five resource groups (three platform, two dev), no empty columns.
-
-```bash
-# Azure Policy blocks a resource group in a region that is not allowed
-az group create --name rg-policy-test --location westus
-```
-
-Expected: an error that contains `RequestDisallowedByPolicy`. Nothing is created. This is the guardrail working.
-
-```bash
-# Activity Log reaches Log Analytics (allow 10-15 minutes after apply)
-WS_ID=$(az monitor log-analytics workspace show --resource-group rg-lz-platform-eus2-management \
-  --workspace-name log-lz-platform-eus2-001 --query customerId -o tsv)
-az monitor log-analytics query --workspace "$WS_ID" \
-  --analytics-query "AzureActivity | summarize count() by OperationNameValue | top 5 by count_" -o table
-```
-
-Expected: a table of recent operations (for example `MICROSOFT.NETWORK/VIRTUALNETWORKS/WRITE`). An empty result in the first minutes is normal. If the `log-analytics` CLI extension is not installed, `az` asks to install it; answer `Y`.
-
----
-
-## Step 9. Create the GitHub OIDC identities
-
-**What.** Two Entra ID app registrations that GitHub Actions can sign in as, without any secret:
-
-- `gh-lz-plan`: **Reader** on the subscription plus write access to the state container (plans take a lock). Used on pull requests and on `main`.
-- `gh-lz-deploy`: **Contributor** and **Resource Policy Contributor** on the subscription plus state access. Used only inside GitHub environments, after approval.
-
-**Why.** Separate read and write identities, and no long-lived credentials. See [ADR 0002](adr/0002-github-oidc-instead-of-secrets.md). Contributor is scoped to the subscription because Terraform creates the resource groups itself; Contributor cannot assign roles or policies, which is why the policy role is added separately.
-
-**Command.**
-
-```bash
-source ~/lz.env
-
-# 1. App registrations and their service principals
-PLAN_APP_ID=$(az ad app create --display-name gh-lz-plan --query appId -o tsv)
-DEPLOY_APP_ID=$(az ad app create --display-name gh-lz-deploy --query appId -o tsv)
-PLAN_SP_ID=$(az ad sp create --id "$PLAN_APP_ID" --query id -o tsv)
-DEPLOY_SP_ID=$(az ad sp create --id "$DEPLOY_APP_ID" --query id -o tsv)
-cat >> ~/lz.env <<EOF
-export PLAN_APP_ID=$PLAN_APP_ID
-export DEPLOY_APP_ID=$DEPLOY_APP_ID
-export PLAN_SP_ID=$PLAN_SP_ID
-export DEPLOY_SP_ID=$DEPLOY_SP_ID
-EOF
-
-# 2. Federated credentials: which GitHub tokens each app trusts
-fic() {  # app-id, credential-name, subject
-  az ad app federated-credential create --id "$1" --parameters "{\"name\":\"$2\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"$3\",\"audiences\":[\"api://AzureADTokenExchange\"]}"
-}
-fic "$PLAN_APP_ID"   gh-pull-request "repo:${GH_REPO}:pull_request"
-fic "$PLAN_APP_ID"   gh-main         "repo:${GH_REPO}:ref:refs/heads/main"
-fic "$DEPLOY_APP_ID" gh-env-platform "repo:${GH_REPO}:environment:platform"
-fic "$DEPLOY_APP_ID" gh-env-dev      "repo:${GH_REPO}:environment:dev"
-fic "$DEPLOY_APP_ID" gh-env-prod     "repo:${GH_REPO}:environment:prod"
-
-# 3. Role assignments (least privilege, scoped)
-STATE_SCOPE="$SA_ID/blobServices/default/containers/$STATE_CONTAINER"
-az role assignment create --assignee-object-id "$PLAN_SP_ID" --assignee-principal-type ServicePrincipal \
-  --role Reader --scope "/subscriptions/$SUB_ID"
-az role assignment create --assignee-object-id "$PLAN_SP_ID" --assignee-principal-type ServicePrincipal \
-  --role "Storage Blob Data Contributor" --scope "$STATE_SCOPE"
-az role assignment create --assignee-object-id "$DEPLOY_SP_ID" --assignee-principal-type ServicePrincipal \
-  --role Contributor --scope "/subscriptions/$SUB_ID"
-az role assignment create --assignee-object-id "$DEPLOY_SP_ID" --assignee-principal-type ServicePrincipal \
-  --role "Resource Policy Contributor" --scope "/subscriptions/$SUB_ID"
-az role assignment create --assignee-object-id "$DEPLOY_SP_ID" --assignee-principal-type ServicePrincipal \
-  --role "Storage Blob Data Contributor" --scope "$STATE_SCOPE"
-```
-
-**Expected result.**
-
-- Step 1: no output (values are saved). `echo $PLAN_APP_ID` prints a GUID.
-- Step 2: five JSON objects, each with `"issuer": "https://token.actions.githubusercontent.com"` and the subject you passed.
-- Step 3: five role assignments. Check with:
-
-```bash
-az role assignment list --all --assignee "$PLAN_APP_ID" --query "[].{role:roleDefinitionName, scope:scope}" -o table
-az role assignment list --all --assignee "$DEPLOY_APP_ID" --query "[].{role:roleDefinitionName, scope:scope}" -o table
-```
-
-Expected: 2 rows for plan (Reader, Storage Blob Data Contributor), 3 rows for deploy.
-
----
-
-## Step 10. Configure the GitHub repository
-
-**What.** Store the IDs as repository variables, create the `platform`, `dev` and `prod` environments, and require a reviewer for `platform` and `prod`.
-
-**Why.** Once `AZURE_CLIENT_ID` is set, the `plan` job in `terraform.yml` stops being skipped and posts a plan on every pull request. Environment-level `AZURE_CLIENT_ID` overrides the repository value, so jobs inside an environment use the deploy identity.
-
-> Do this after steps 6 and 7. The dev and prod plans read platform resources, so they fail if platform does not exist yet.
-
-**Command.**
-
-```bash
-source ~/lz.env
-
-# 1. Sign in to GitHub from Cloud Shell (choose GitHub.com, HTTPS, login with a web browser)
-gh auth login
-
-# 2. Repository variables (identifiers, not secrets)
-gh variable set AZURE_CLIENT_ID         --repo "$GH_REPO" --body "$PLAN_APP_ID"
-gh variable set AZURE_TENANT_ID         --repo "$GH_REPO" --body "$TENANT_ID"
-gh variable set AZURE_SUBSCRIPTION_ID   --repo "$GH_REPO" --body "$SUB_ID"
-gh variable set TFSTATE_RESOURCE_GROUP  --repo "$GH_REPO" --body "$STATE_RG"
-gh variable set TFSTATE_STORAGE_ACCOUNT --repo "$GH_REPO" --body "$STATE_SA"
-gh variable set TFSTATE_CONTAINER       --repo "$GH_REPO" --body "$STATE_CONTAINER"
-gh variable set LZ_OWNER                --repo "$GH_REPO" --body "platform-team"
-gh variable set LZ_COST_CENTRE          --repo "$GH_REPO" --body "CC-1042"
-gh variable set LZ_BUDGET_EMAILS        --repo "$GH_REPO" --body "[\"${ALERT_EMAIL}\"]"
-
-# 3. Environments. platform and prod need your approval; dev does not.
-MY_GH_ID=$(gh api user --jq .id)
-for env in platform dev prod; do
-  if [ "$env" = "dev" ]; then
-    REVIEWERS='[]'
-  else
-    REVIEWERS="[{\"type\":\"User\",\"id\":${MY_GH_ID}}]"
-  fi
-  gh api --method PUT "repos/${GH_REPO}/environments/${env}" --input - <<EOF
-{"reviewers": ${REVIEWERS}, "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
-EOF
-  gh api --method POST "repos/${GH_REPO}/environments/${env}/deployment-branch-policies" -f name=main -f type=branch
-  gh variable set AZURE_CLIENT_ID --repo "$GH_REPO" --env "$env" --body "$DEPLOY_APP_ID"
-done
-```
-
-```bash
-# 4. Commit provider lock files for the three roots, so CI and deploys use the
-#    same provider build on every platform
-gh auth setup-git
-git config --global user.name  "$(gh api user --jq .login)"
-git config --global user.email "$(gh api user --jq .id)+$(gh api user --jq .login)@users.noreply.github.com"
-cd ~/azure-terraform-landing-zone
-for root in platform dev prod; do
-  (cd envs/$root && terraform init -backend=false -input=false >/dev/null && \
-   terraform providers lock -platform=linux_amd64 -platform=darwin_arm64 -platform=windows_amd64)
-done
-git add envs/*/.terraform.lock.hcl
-git commit -m "Lock provider versions for env roots"
+git add config/ bootstrap/backend.tf
+git commit -m "Configure landing zone"
 git push
 ```
 
-Optionally protect `main` so nothing merges without green checks: **Settings > Branches > Add branch ruleset**, target `main`, enable **Require a pull request before merging** and **Require status checks to pass**, and add the `terraform` checks.
+Then on GitHub: **Actions** → **deploy** → the running workflow → **Review deployments** → approve `platform`. When the platform job is green, approve each app (dev and test apps start without approval unless you added reviewers).
 
-**Expected result.**
+**Check.** Every job is green. The platform job takes the longest, especially on the production profile (the firewall alone can take 10-15 minutes).
 
-- `gh variable list --repo "$GH_REPO"` shows the nine variables.
-- **Settings > Environments** shows `platform`, `dev`, `prod`; `platform` and `prod` list you as a required reviewer and allow only `main`.
-- Open a small pull request (for example, edit a comment in `envs/dev/main.tf`). The `terraform` workflow runs all jobs, and the **Plan** jobs add a comment per root such as `Terraform plan: dev` with `No changes. Your infrastructure matches the configuration.`
+### B12. Verify
+
+**What.** Look at what was built.
+
+**Do.**
+
+```bash
+P=<org_prefix>
+az group list --query "[?starts_with(name,'rg-$P-')].name" -o table
+az network vnet peering list -g rg-$P-hub-platform-<region-code> --vnet-name vnet-$P-hub-platform-<region-code> \
+  --query "[].{name:name, state:peeringState}" -o table
+az policy assignment list --query "[?starts_with(name,'$P-')].{name:name, mode:enforcementMode}" -o table
+```
+
+**Check.**
+
+- One resource group for management, hub and state, plus one per app row.
+- Every peering is `Connected`.
+- About 16 policy assignments per subscription (or at the management group), `Default` mode when `policy_mode = enforce`.
+- Portal → **Policy** → **Compliance** fills in within about 30 minutes.
 
 ---
 
-## Step 11. Promote to prod with an approval
+## Part C. Add or change an app
 
-**What.** Deploy prod through `deploy.yml`, with a human approval between plan and apply.
+This is the everyday flow. Architects need Excel and Python, not Terraform.
 
-**Why.** Production changes should be reviewed and applied by the pipeline, not from a laptop. The approval step pauses the job until a required reviewer approves, and apply uses the exact plan file the reviewer saw.
+**Add an app**
 
-**Command.**
+1. Create a branch: `git checkout -b add-billing`.
+2. Add a row in **Apps** (for example `billing`, `dev`, `paas`, `postgresql`).
+3. `python -m tools.lzconfig generate`. The new app gets the next free `/24`; existing apps keep theirs.
+4. `git add config/ && git commit -m "Add billing-dev" && git push`, then open a pull request.
+5. CI checks that the generated files match the workbook, runs the 120-app scale test, plans every app against mocks, lints and scans. Once Azure is connected, the **Plan** jobs show the real plan for `billing-dev` in the job summary.
+6. A reviewer reads the JSON diff and the plan, then merges. The deploy workflow creates only `billing-dev`.
 
-```bash
-source ~/lz.env
-gh workflow run deploy.yml --repo "$GH_REPO" --ref main -f root=prod
-gh run list --repo "$GH_REPO" --workflow deploy.yml --limit 1
-```
+**Change an app** (for example `compute_size` small → medium): same steps; only that app is planned and deployed.
 
-Then in the browser: **Actions > deploy > (the new run)**.
+**Rules the converter enforces** (it stops with the row number if broken): app names of 2-12 lowercase letters/digits; `serverless` uses `cosmosdb` or `none` and cannot be public; `iaas`/`paas` use `sqlserver`, `postgresql` or `none`; prod `iaas`/`paas` rows need `instance_count` 2 or more; `spoke_size` cannot change once deployed; `app-env` pairs are unique.
 
-1. Wait for **Plan prod** to finish. Open its summary and read the plan (expect `Plan: 19 to add`).
-2. **Apply prod** shows *Waiting for review*. Click **Review deployments**, tick `prod`, **Approve and deploy**.
+**Give the app's identity access to its database** (once per app with Azure SQL or PostgreSQL). Azure creates these users with SQL, which Terraform cannot run. A member of the app's admin group connects from inside the network (a VPN or ExpressRoute into the hub, or a VM reached through Bastion) and runs:
 
-**Expected result.** **Apply prod** ends with `Apply complete! Resources: 19 added, 0 changed, 0 destroyed.` Running the step 8 checks with `prod` instead of `dev` in the names gives the same results.
+- Azure SQL, in database `appdb` ([docs](https://learn.microsoft.com/azure/azure-sql/database/authentication-aad-service-principal-tutorial)):
 
-Later changes follow the same path: pull request, plan comment, review, merge, then run `deploy.yml` for each root.
+  ```sql
+  CREATE USER [id-<org>-<app>-<env>-<region>-app] FROM EXTERNAL PROVIDER;   -- -vmss for IaaS apps
+  ALTER ROLE db_datareader ADD MEMBER [id-<org>-<app>-<env>-<region>-app];
+  ALTER ROLE db_datawriter ADD MEMBER [id-<org>-<app>-<env>-<region>-app];
+  ```
 
----
+- PostgreSQL, in database `postgres` ([docs](https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-manage-azure-ad-users)):
 
-## Step 12. Tear everything down
+  ```sql
+  select * from pgaadauth_create_principal('id-<org>-<app>-<env>-<region>-app', false, false);
+  ```
 
-**What.** Remove everything this runbook created.
+Cosmos DB needs no step: Terraform grants the data role.
 
-**Why.** To stop all charges. Destroy in reverse order: prod and dev first (they hold peerings inside the platform hub), platform last.
+## Part D. Remove an app
 
-**Command.**
+Deleting a row never deletes Azure resources by itself.
 
-```bash
-source ~/lz.env
-cd ~/azure-terraform-landing-zone
+1. Delete the row, run `generate`, open a pull request, merge. The app's tfvars file disappears; its IP range is marked `retired` in `config/ipam.lock.json` so no other app can take it.
+2. **Actions** → **deploy** → **Run workflow** → in **destroy** type the key, for example `billing-dev` → **Run**. The job recovers the app's last settings from git history, waits for the environment's approval, and destroys it.
+3. Free the range: `python -m tools.lzconfig release billing-dev`, commit, pull request, merge.
 
-# 1. Destroy the roots, in this order. Type "yes" at each prompt.
-for root in prod dev platform; do
-  cd ~/azure-terraform-landing-zone/envs/$root
-  [ -f terraform.tfvars ] || cp terraform.tfvars.example terraform.tfvars
-  terraform init -reconfigure \
-    -backend-config="resource_group_name=${STATE_RG}" \
-    -backend-config="storage_account_name=${STATE_SA}" \
-    -backend-config="container_name=${STATE_CONTAINER}" \
-    -backend-config="key=${root}.tfstate"
-  terraform destroy
-done
-cd ~
-```
+## Part E. Going live and growing
 
-Expected: each ends with `Destroy complete! Resources: N destroyed.` (19, 19, 23).
-
-```bash
-# 2. Role assignments, then the app registrations
-for sp in "$PLAN_SP_ID" "$DEPLOY_SP_ID"; do
-  az role assignment list --all --assignee "$sp" --query "[].id" -o tsv \
-    | xargs -r -n1 az role assignment delete --ids
-done
-az ad app delete --id "$PLAN_APP_ID"
-az ad app delete --id "$DEPLOY_APP_ID"
-
-# 3. State storage and the bootstrap budget
-az group delete --name "$STATE_RG" --yes
-az rest --method delete \
-  --url "https://management.azure.com/subscriptions/${SUB_ID}/providers/Microsoft.Consumption/budgets/bootstrap-budget?api-version=2023-05-01"
-
-# 4. GitHub: stop the plan job from running against a deleted subscription
-for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID TFSTATE_RESOURCE_GROUP \
-         TFSTATE_STORAGE_ACCOUNT TFSTATE_CONTAINER LZ_OWNER LZ_COST_CENTRE LZ_BUDGET_EMAILS; do
-  gh variable delete "$v" --repo "$GH_REPO"
-done
-for env in platform dev prod; do gh api --method DELETE "repos/${GH_REPO}/environments/${env}"; done
-```
-
-**Expected result.**
-
-- `az group list --query "[?starts_with(name,'rg-lz-') || name=='rg-tfstate-eus2'].name" -o tsv` prints nothing (deletion can take a few minutes).
-- `gh variable list --repo "$GH_REPO"` prints nothing. The next `terraform` workflow run shows the plan job as skipped and stays green.
-
-**Things that stay behind, on purpose**
-
-- **Soft-deleted Key Vaults.** Purge protection keeps each deleted vault recoverable for its retention period (7 days for dev, 90 for platform and prod). They are not billed, but the names stay reserved. `az keyvault list-deleted -o table` shows them.
-- **NetworkWatcherRG.** Azure creates this resource group automatically when the first VNet appears in a region. It is not managed by this code. Delete it with `az group delete --name NetworkWatcherRG --yes` if you do not use it.
-
----
+| Step | Why | How |
+|---|---|---|
+| Switch `cost_profile` to `production` | Central egress through Azure Firewall, Bastion for admin access, routes from every spoke to the firewall | Platform sheet → `generate` → pull request. The platform deploys first, then every app gets its route table |
+| `policy_mode` from `audit-only` to `enforce` | Deny non-compliant deployments instead of only reporting them | After the Compliance page is clean |
+| Use a management group | Policies apply to every current and future subscription, assigned once | Create it ([overview](https://learn.microsoft.com/azure/governance/management-groups/overview)), put its name in `management_group_id`, re-run bootstrap so the deploy identity gets rights there |
+| HTTPS on Application Gateway | The listener is HTTP until the organisation provides a certificate | Store the certificate in the app's Key Vault and reference it from an HTTPS listener ([guide](https://learn.microsoft.com/azure/application-gateway/key-vault-certs)) |
+| Own subscription for large apps | Separate quotas, billing and blast radius | Fill `subscription_id` for that row; register providers (A3) in the new subscription; re-run bootstrap so both identities get roles there |
+| Beyond about 450 apps per hub | A VNet supports 500 peerings by default ([limits](https://learn.microsoft.com/azure/azure-resource-manager/management/azure-subscription-service-limits)) | Add a second hub per region, or manage peering with Azure Virtual Network Manager (up to 1,000) |
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `terraform init`: `Error: Failed to get existing workspaces ... AuthorizationPermissionMismatch` (403) | Your user (or the CI identity) has no data role on the state container, or the role assignment has not propagated yet. | Check the role from step 4 (or step 9 for CI). Wait 5 minutes and retry. |
-| `terraform init`: `Key based authentication is not permitted on this storage account` | The backend tried to use account keys. | Make sure `backend.tf` still has `use_azuread_auth = true` and that you passed the backend config with `-backend-config`. |
-| `Error acquiring the state lock` / `state blob is already locked` | Another plan or apply is running, or a previous run was cancelled. | Wait for the other run. If you are sure nothing is running: `terraform force-unlock <LOCK_ID>` with the ID from the message. |
-| dev or prod plan: `Error: ... virtual network "vnet-lz-platform-eus2-001" ... was not found` | The platform root is not applied, or `workload`/`location` differ between roots. | Apply `envs/platform` first (step 6). Use the same `workload` and `location` values in every root. |
-| `RequestDisallowedByPolicy` during apply | A resource breaks one of the policy assignments (region, tags, public IP on NIC). | Read the policy name in the message. Fix the code, or set `policy_enforce = false` in `envs/platform` temporarily to switch to report-only. |
-| `MissingSubscriptionRegistration` / `The subscription is not registered to use namespace` | A resource provider is not registered. | Run step 3 again for the namespace in the message. |
-| `VaultAlreadyExists` / `vault name is already in use` | A soft-deleted vault with the same name exists (from an earlier deploy). | `az keyvault list-deleted -o table`, then `az keyvault recover --name <name>` and import it, or wait for the retention period to end. Names include a hash of the subscription ID, so another subscription avoids the clash. |
-| GitHub: `AADSTS700213: No matching federated identity record found for presented assertion subject` | The token subject does not match any federated credential (wrong repo name, branch, or environment name). | Compare the subject in the error with step 9. Repository and environment names are case-sensitive. |
-| GitHub: plan job is always *skipped* | `AZURE_CLIENT_ID` repository variable is empty, or the PR comes from a fork. | `gh variable list --repo "$GH_REPO"`. Fork PRs are skipped by design. |
-| GitHub: `Resource not accessible by integration` when posting the PR comment | Workflow permissions are restricted at org or repo level. | **Settings > Actions > General > Workflow permissions**: allow the job's `pull-requests: write`, or check organization policy. |
-| GitHub plan fails with `Error: building account: ... ARM_SUBSCRIPTION_ID` or `subscription ID could not be determined` | `AZURE_SUBSCRIPTION_ID` variable missing. | Set it (step 10). |
-| GitHub plan fails: `Variables not allowed` / `Invalid value for input variable budget_contact_emails` | `LZ_BUDGET_EMAILS` is not a valid HCL list. | It must look like `["you@example.com"]`, including brackets and double quotes. |
-| Plan or apply hangs or returns 403 when reading a Key Vault from a GitHub-hosted runner | The vault has public network access disabled; some provider calls reach the vault's data plane. | Expected limitation of hosted runners. Use a self-hosted runner inside the VNet, or temporarily add the runner IP to `allowed_ip_ranges`. See the README "Limitations". |
-| `az ad app create`: `Insufficient privileges to complete the operation` | Your tenant does not let users create app registrations. | Ask an Entra ID admin for the Application Developer role, or to create the apps for you. |
+| `The workbook has problems` | A row breaks a rule | Read the listed sheet, row and reason; fix; run `generate` again |
+| CI: `Generated files do not match` | Workbook changed without `generate`, or a JSON file was edited by hand | Run `python -m tools.lzconfig generate`, commit the result |
+| `spoke_size changed from /24 to /23` | Resizing a live network is refused | Remove the app (Part D), then add it again with the new size |
+| `MissingSubscriptionRegistration` | Provider not registered | A3 in that subscription |
+| `encryptionAtHost ... feature is not enabled` | A4 skipped | A4, then re-run the deploy |
+| Azure jobs skipped in CI | Repository variables not set | B8 |
+| `AADSTS700213: No matching federated identity record` | Repository name, branch or environment does not match the trust | Re-run B6 with the exact `<owner>/<repo>`; deploy only from `main` into the four environments |
+| `AuthorizationPermissionMismatch` on `init` | Data role not active yet, or missing | Wait five minutes; check B7's role assignment |
+| `RequestDisallowedByPolicy` | Azure Policy blocked something non-compliant | The error names the policy; fix the resource, or switch to `audit-only` while investigating |
+| App reachable only from inside the network | By design: public network access is off | Use `public_ingress = appgw-waf`, or connect through the hub (VPN/ExpressRoute) |
+| Key Vault: `ForbiddenByConnection` from your laptop | Public access is off by design | Read secrets from inside the network, or temporarily allow your IP in the portal and remove it afterwards |
+
+## Clean up
+
+Destroy apps first, then the platform, then the bootstrap.
+
+```bash
+# Uses $RG and $SA from B7 (set them again if this is a new terminal).
+# 1. Each app (repeat per key, or use Part D for apps already removed from the workbook).
+#    IaaS apps also need: -var="ssh_public_key=$(cat ~/.ssh/lz_breakglass.pub)"
+cd application
+terraform init -reconfigure -backend-config="resource_group_name=$RG" -backend-config="storage_account_name=$SA" \
+  -backend-config="container_name=tfstate" -backend-config="key=apps/<app>-<env>.tfstate" -backend-config="use_azuread_auth=true"
+terraform destroy -var-file=../config/generated/apps/<app>-<env>.tfvars.json
+cd ..
+
+# 2. Platform
+cd platform
+terraform init -reconfigure -backend-config="resource_group_name=$RG" -backend-config="storage_account_name=$SA" \
+  -backend-config="container_name=tfstate" -backend-config="key=platform.tfstate" -backend-config="use_azuread_auth=true"
+terraform destroy -var-file=../config/generated/platform.tfvars.json
+cd ..
+
+# 3. Bootstrap: the state storage account is protected by prevent_destroy, so delete its group directly.
+az group delete --name "$RG"
+```
+
+Running these from your computer needs the same rights as the deploy identity (you are Owner) and a Storage Blob Data Contributor role on the state account (B7). Key Vaults stay soft-deleted for 7 (dev/test) or 90 (prod) days and cannot be purged early because purge protection is on; their names stay reserved until then.

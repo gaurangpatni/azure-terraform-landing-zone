@@ -1,121 +1,71 @@
-# Unit tests for the naming module. No provider is involved, so these run
-# anywhere `terraform test` runs.
+# Unit tests for the naming module. No provider is involved.
 
 variables {
-  workload            = "lz"
-  environment         = "prod"
-  location            = "eastus2"
-  owner               = "platform-team"
-  cost_centre         = "CC-1042"
-  data_classification = "confidential"
-  unique_seed         = "00000000-0000-0000-0000-000000000000"
+  org_prefix      = "cnt"
+  app             = "crm"
+  environment     = "prod"
+  location        = "eastus2"
+  subscription_id = "00000000-0000-0000-0000-000000000002"
 }
 
-run "names_follow_convention" {
+run "names_follow_the_convention" {
   command = plan
 
   assert {
-    condition     = output.names.virtual_network == "vnet-lz-prod-eus2-001"
-    error_message = "VNet name does not match <type>-<workload>-<env>-<region>-<instance>."
+    condition     = output.names.virtual_network == "vnet-cnt-crm-prod-eus2"
+    error_message = "VNet name must be vnet-<org>-<app>-<env>-<region>."
   }
 
   assert {
-    condition     = output.names.resource_group_prefix == "rg-lz-prod-eus2"
-    error_message = "Resource group prefix is wrong."
+    condition     = can(regex("^kvcntcrmp[0-9a-f]{4}$", output.names.key_vault))
+    error_message = "Key Vault name must use the one-letter environment and a 4-character hash."
   }
 
   assert {
-    condition     = can(regex("^kv-lz-prd-[0-9a-f]{4}$", output.names.key_vault))
-    error_message = "Key Vault name must use the short environment code and a 4-character hash."
-  }
-
-  assert {
-    condition     = length(output.names.key_vault) <= 24
-    error_message = "Key Vault names are limited to 24 characters."
+    condition     = can(regex("^stcntcrmp[0-9a-f]{4}$", output.names.storage_account))
+    error_message = "Storage account name must be lowercase letters and digits only."
   }
 }
 
-run "key_vault_name_fits_with_longest_inputs" {
+run "longest_inputs_fit_azure_limits" {
   command = plan
 
   variables {
-    workload    = "abcdefghij"
-    environment = "platform"
+    org_prefix  = "abcde"
+    app         = "abcdefghijkl"
+    environment = "test"
+    location    = "southeastasia"
   }
 
   assert {
-    condition     = length(output.names.key_vault) <= 24
-    error_message = "Key Vault name exceeds 24 characters with a 10-character workload."
+    condition     = length(output.names.key_vault) <= 24 && length(output.names.storage_account) <= 24
+    error_message = "Key Vault and storage account names are limited to 24 characters."
+  }
+
+  assert {
+    condition     = length(output.names.web_app) <= 60 && length(output.names.cosmosdb) <= 44
+    error_message = "Web app (60) or Cosmos DB (44) name is too long."
   }
 }
 
-run "mandatory_tags_present" {
-  command = plan
-
-  assert {
-    condition = alltrue([
-      for k in ["owner", "environment", "cost-centre", "data-classification"] : contains(keys(output.tags), k)
-    ])
-    error_message = "One or more mandatory tags are missing."
-  }
-
-  assert {
-    condition     = output.tags["managed-by"] == "terraform"
-    error_message = "managed-by tag must be terraform."
-  }
-
-  assert {
-    condition     = output.mandatory_tag_keys == tolist(["cost-centre", "data-classification", "environment", "owner"])
-    error_message = "Policy should require exactly the four business tags."
-  }
-}
-
-run "extra_tags_cannot_override_mandatory" {
+run "hash_changes_with_subscription" {
   command = plan
 
   variables {
-    extra_tags = {
-      environment = "dev"
-      project     = "case-portal"
-    }
+    subscription_id = "00000000-0000-0000-0000-000000000009"
   }
 
   assert {
-    condition     = output.tags["environment"] == "prod"
-    error_message = "extra_tags overwrote a mandatory tag."
-  }
-
-  assert {
-    condition     = output.tags["project"] == "case-portal"
-    error_message = "extra_tags were not merged."
+    condition     = output.names.key_vault != "kvcntcrmp${substr(sha1("00000000-0000-0000-0000-000000000002/cnt-crm-prod-eus2"), 0, 4)}"
+    error_message = "Globally unique names must depend on the subscription."
   }
 }
 
-run "rejects_unknown_environment" {
+run "unknown_region_is_rejected" {
   command = plan
 
   variables {
-    environment = "staging"
-  }
-
-  expect_failures = [var.environment]
-}
-
-run "rejects_bad_cost_centre" {
-  command = plan
-
-  variables {
-    cost_centre = "finance team"
-  }
-
-  expect_failures = [var.cost_centre]
-}
-
-run "rejects_unsupported_region" {
-  command = plan
-
-  variables {
-    location = "mars-north"
+    location = "mars"
   }
 
   expect_failures = [var.location]

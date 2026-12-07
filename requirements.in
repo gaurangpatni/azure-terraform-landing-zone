@@ -1,0 +1,4 @@
+# Direct dependencies. Run pip-compile --generate-hashes to refresh requirements.txt.
+openpyxl
+pytest
+pyyaml

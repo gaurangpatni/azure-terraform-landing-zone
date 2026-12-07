@@ -1,155 +1,132 @@
 # Azure Terraform Landing Zone
 
-Reusable Terraform modules that build the same secure Azure network, secrets and logging foundation for every environment, checked on every pull request.
+Architects describe each application in an Excel workbook; a tested converter turns every row into Terraform input, and a GitHub Actions pipeline deploys a hub-and-spoke platform plus one secured landing zone per app (IaaS, PaaS or serverless). Built for 100+ three-tier apps.
 
-[![terraform](https://github.com/gaurangpatni/azure-terraform-landing-zone/actions/workflows/terraform.yml/badge.svg)](https://github.com/gaurangpatni/azure-terraform-landing-zone/actions/workflows/terraform.yml)
+[![ci](https://github.com/gaurangpatni/azure-terraform-landing-zone/actions/workflows/ci.yml/badge.svg)](https://github.com/gaurangpatni/azure-terraform-landing-zone/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/Terraform-%3E%3D1.9-7B42BC)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue)
 
-> Designed for Azure; infrastructure validated in CI; deployment runbook included.
+> Designed for Azure; every app is planned in CI against mocked Azure APIs; it has not been deployed by CI. Deployment runbook included.
 
 ## Business case
 
-**Scenario:** a US legal-services company runs a case-management and settlement-payments platform on Azure. Three teams create their own environments in the Azure portal when they need one. Finance and client data pass through these environments, and the company is audited every year.
+**Scenario:** a US legal-services company runs case-management, settlement-payment and document apps on Azure. A small platform team must host more than 100 three-tier apps from several product teams. Client and finance data flow through them, and the company is audited every year.
 
-**The problem.** Teams build Azure environments by hand and each one ends up different. Address ranges overlap, some Key Vaults are open to the internet, tags are missing, and nobody can show who changed what.
+**The problem.** Teams request networks by email and the platform team builds each one by hand. IP ranges overlap, some databases are reachable from the internet, tags are missing, and a new app waits weeks for its environment.
 
 **Why it costs the business**
 
-- **Slower releases.** A fix tested in one environment is not proof it works in another, so releases wait for manual checks.
-- **Audit findings.** No change history and no consistent controls means findings and extra evidence requests at every audit.
-- **Security exposure.** Public endpoints and missing purge protection are found late, often by someone outside the team.
-- **Cost leakage.** Untagged resources have no owner and no cost centre, so nobody switches them off.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/current-state-dark.svg">
-  <img src="docs/images/current-state-light.svg" alt="Current state: three teams build environments by hand in the Azure portal. Each environment differs: overlapping VNets, a Key Vault open to the internet, missing tags, a VM with a public IP, and changes that are not recorded." width="100%">
-</picture>
+- **Slow onboarding.** Every new app is a ticket queue and a hand-built environment.
+- **Audit findings.** No consistent controls and no change history across 100+ environments.
+- **Security exposure.** Public data endpoints and shared admin passwords are found late.
+- **Cost leakage.** Resources without an owner or cost centre are never switched off.
 
 ## Solution
 
-Every environment is built from the same Terraform modules, and every change goes through a pull request.
+Architects fill one row per app in a workbook. Everything after that is code, review and pipeline.
 
-- **One definition, many environments.** dev and prod call the same modules. Only sizes and address ranges differ, and they sit side by side in code.
-- **Checks before merge.** Format, validation, unit tests, linting and a security scan run on every pull request. A plan is posted to the PR when Azure access is configured.
-- **Guardrails after merge.** Azure Policy denies resources in other regions, resource groups without the four business tags, public IPs on network interfaces, and Key Vaults without deletion protection, whoever creates them.
-- **No stored cloud credentials.** GitHub Actions signs in to Azure with OIDC. There is no client secret to leak or rotate.
+- **Excel in, Terraform out.** `tools/lzconfig` checks every row, gives each app a fixed IP range from a lock file, and writes one `tfvars.json` per app. Reviewers read the JSON diff in the pull request ([ADR 0001](docs/adr/0001-excel-workbook-as-the-source.md)).
+- **Three patterns, one baseline.** Each row picks `iaas`, `paas` or `serverless`. All three get the same private networking, Entra ID-only access, logging, budget and policy.
+- **Built for 100+ apps.** One resource group, spoke and state file per app; the pipeline plans and applies only the apps that changed ([ADR 0002](docs/adr/0002-resource-group-per-app-and-state-per-app.md)).
+- **Guardrails in Azure, not only in code.** Built-in Azure Policy denies non-compliant resources on every subscription, whoever creates them.
+- **No stored cloud credentials.** GitHub Actions signs in with OIDC; apps use managed identities.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/solution-dark.svg">
-  <img src="docs/images/solution-light.svg" alt="Solution flow: engineer, pull request, automated checks (fmt, validate, test, TFLint, Checkov, plan), review, merge, then a manual deploy workflow applies the same modules to dev and to prod, with a reviewer gate for prod." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
+  <img src="docs/images/flow-light.svg" alt="Delivery flow: an architect fills a row in landing-zone.xlsx; the converter validates it, allocates a fixed IP range and writes tfvars.json; the pull request runs CI (workbook check, 120-app scale test, plan every app against mocks); after merge, deploy.yml applies the platform then only the changed apps, each after its environment's approval; Azure gets one resource group, spoke and state per app." width="100%">
 </picture>
 
 ## Architecture
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
-  <img src="docs/images/architecture-light.svg" alt="Architecture: GitHub Actions signs in to Microsoft Entra ID with OIDC. Terraform state lives in an Azure Storage account. In the subscription, Azure Policy and a budget apply to everything. A hub VNet holds shared services (platform Key Vault private endpoint, private DNS zone, optional Azure Firewall and Bastion). Dev and prod spoke VNets peer with the hub and each have their own Key Vault with a private endpoint. Logs go to Log Analytics." width="100%">
+  <img src="docs/images/architecture-light.svg" alt="Architecture: governance (Azure Policy, budgets, activity logs) covers every subscription. The platform subscription holds management (Log Analytics, alerts, Terraform state) and a hub VNet with Azure Firewall and Bastion on the production profile and private DNS zones. Three app spokes peer with the hub: IaaS (Application Gateway WAF, web and app VM scale sets, Azure SQL private endpoint), PaaS (WAF, web and API App Service apps with private endpoints, PostgreSQL) and serverless (Functions Flex Consumption, storage and Cosmos DB private endpoints)." width="100%">
 </picture>
 
-| Part | What it is | Code |
-|---|---|---|
-| Hub VNet `10.0.0.0/22` | Shared services subnet with NSG, private DNS zone for Key Vault, optional Azure Firewall and Bastion | `modules/network-hub`, `envs/platform` |
-| Spoke VNets | dev `10.10.0.0/22`, prod `10.20.0.0/20`; NSG per subnet; peered to the hub in both directions | `modules/network-spoke`, `envs/dev`, `envs/prod` |
-| Key Vault (×3) | RBAC mode, purge protection, public access off, private endpoint, audit logs to Log Analytics | `modules/key-vault` |
-| Log Analytics | Central workspace, Activity Log export, shared-key query access off | `modules/log-analytics` |
-| Azure Policy | Built-in definitions at subscription scope | `modules/policy` |
-| Budget | Monthly budget with actual and forecast alerts | `modules/budget` |
-| State | Azure Storage, Entra ID auth, versioning, blob-lease locking, one key per root | `envs/*/backend.tf`, [RUNBOOK step 4](docs/RUNBOOK.md#step-4-create-the-terraform-state-storage) |
-| CI identity | Entra ID app with federated credentials; separate read (plan) and write (deploy) apps | `.github/workflows/`, [RUNBOOK step 9](docs/RUNBOOK.md#step-9-create-the-github-oidc-identities) |
+**The three app patterns**
 
-**Key decisions**
+| | IaaS | PaaS | Serverless |
+|---|---|---|---|
+| Web tier | VM scale set behind Application Gateway WAF or an internal load balancer | App Service web app, private endpoint | Function app (Flex Consumption), private endpoint |
+| App tier | VM scale set behind an internal load balancer | App Service API app, private endpoint | (same function app) |
+| Data tier | Azure SQL or PostgreSQL, private endpoint | Azure SQL or PostgreSQL, private endpoint | Cosmos DB + storage, private endpoints |
+| Outbound | spoke subnets → hub firewall | VNet integration → hub firewall | delegated subnet (`Microsoft.App/environments`) → hub firewall |
+| Sign-in | Entra ID SSH login, managed identity | managed identity | managed identity, storage without keys |
+| Code | [`modules/pattern-iaas`](modules/pattern-iaas/) | [`modules/pattern-paas`](modules/pattern-paas/) | [`modules/pattern-serverless`](modules/pattern-serverless/) |
 
-- **Hub-and-spoke, not Virtual WAN.** One region and two spokes; a hub VNet costs nothing idle and keeps routing visible in code ([ADR 0001](docs/adr/0001-hub-and-spoke-vnets.md)).
-- **dev and prod cannot reach each other.** Peering is not transitive. Spoke-to-spoke traffic only flows if someone enables the firewall and adds a rule.
-- **Firewall and Bastion are off by default.** Both are billed per hour while they exist. One variable turns each on (`enable_firewall`, `enable_bastion`).
-- **Three state files.** `platform`, `dev` and `prod` are separate roots with separate state, so a mistake in dev cannot change prod state ([ADR 0005](docs/adr/0005-remote-state-azure-storage.md)).
+**What every app gets**, from [`application/`](application/): its own resource group with team RBAC (Contributor in dev/test, Reader in prod), a spoke VNet from Microsoft's verified module peered to the hub, an NSG per subnet with tier-to-tier rules and an explicit deny, a private Key Vault, Application Insights, a monthly budget with alerts, and zone redundancy plus 2+ instances for prod rows.
+
+**The platform**, from [`platform/`](platform/): Log Analytics (Entra ID-only), activity logs from every subscription, hub VNet with private DNS zones, Azure Firewall Standard and Bastion on the `production` profile ([ADR 0004](docs/adr/0004-trial-and-production-cost-profiles.md)), and 16 policy assignments per scope ([`modules/governance`](modules/governance/)).
 
 ## Tech stack
 
 | Area | Tools |
 |---|---|
-| Infrastructure as code | Terraform `>= 1.9` (CI pins 1.17.3), `hashicorp/azurerm` `~> 4.81` |
-| Cloud | Azure: Virtual Network, VNet peering, NSG, Private Endpoint, Private DNS, Key Vault, Log Analytics, Azure Monitor diagnostic settings, Azure Policy, Cost Management budgets, Storage |
-| CI/CD | GitHub Actions, OIDC workload identity federation, GitHub environments with required reviewers |
-| Quality and security | `terraform fmt`, `terraform validate`, `terraform test` with `mock_provider`, TFLint 0.66 + azurerm ruleset 0.33, Checkov 3.4.14, actionlint |
-| Docs | Architecture decision records, runbook, SVG diagrams generated by Python |
+| Infrastructure as code | Terraform `>= 1.9` (CI pins 1.17.3), `hashicorp/azurerm` 4.x, `Azure/azapi` 2.x, Azure Verified Module `avm-res-network-virtualnetwork` v0.23.0 (pinned to its commit) |
+| Configuration | Excel workbook with dropdowns, Python 3.12 converter (`openpyxl`), IP allocation lock file |
+| Cloud | Azure: VNet, peering, NSG, route tables, Azure Firewall, Bastion, Private Endpoint, Private DNS, Application Gateway WAF v2, VM Scale Sets, App Service, Functions Flex Consumption, Azure SQL, PostgreSQL flexible server, Cosmos DB, Storage, Key Vault, Log Analytics, Application Insights, Azure Policy, budgets, managed identities |
+| CI/CD | GitHub Actions, OIDC workload identity federation, GitHub environments with required reviewers, matrix deploy of changed apps |
+| Quality and security | `pytest`, `terraform test` with mock providers, `terraform fmt` / `validate`, TFLint 0.66 + azurerm ruleset, Checkov 3.4.14, actionlint, hash-locked Python dependencies |
 
 ## Features demonstrated
 
-- **Reusable modules, one per concern** with typed variables, descriptions, `validation` blocks and outputs: [`modules/`](modules/).
-- **Naming convention and mandatory tags in one place.** `modules/naming` returns names like `vnet-lz-prod-eus2-001` and the `owner`, `environment`, `cost-centre`, `data-classification` tags. Extra tags cannot overwrite them.
-- **45 unit tests that need no Azure account.** Each module has `tests/*.tftest.hcl` using `mock_provider "azurerm"`; they check naming, tag merging, CIDR and name validation, cost flags, peering wiring and policy parameters.
-- **Input validation that fails early.** Invalid CIDR blocks, firewall subnets smaller than `/26`, Key Vault names over 24 characters, budget start dates not on the 1st, and wrong policy effects are rejected at plan time.
-- **Secure Key Vault defaults:** `rbac_authorization_enabled = true`, `purge_protection_enabled = true`, `public_network_access_enabled = false`, network ACL `Deny`, private endpoint, audit logs ([`modules/key-vault/main.tf`](modules/key-vault/main.tf)).
-- **Diagnostic-settings pattern.** Key Vault, firewall and the subscription Activity Log all send logs to one workspace with `azurerm_monitor_diagnostic_setting`.
-- **Policy as code with built-ins only**, each assignment commented with the built-in's name and effect ([`modules/policy/main.tf`](modules/policy/main.tf)).
-- **Cost controls:** firewall and Bastion behind flags that default to `false`; consumption budget with forecast alert; Log Analytics retention of 30 days by default.
-- **Checkov passes with one documented skip** (`CKV_AZURE_216` on the firewall, because threat intelligence is set on the attached firewall policy).
-- **Passwordless CI:** `id-token: write` only on jobs that log in; separate read and write identities; plan job skipped, not failed, when Azure is not configured.
-- **Manual, approval-gated deploys:** `deploy.yml` uploads the plan, waits for a reviewer on the GitHub environment, then applies that exact plan file.
-- **Reproducible diagrams:** [`docs/diagrams/build_diagrams.py`](docs/diagrams/build_diagrams.py) generates all SVGs; no binary assets.
+- **Excel-to-Terraform converter with real validation.** Every rule (names, GUIDs, emails, pattern/database combinations, prod instance counts, overlapping ranges) reports the sheet and row ([`tools/lzconfig/model.py`](tools/lzconfig/model.py)).
+- **Deterministic IP allocation for 100+ apps.** A lock file keeps every app's range for life; new apps take the lowest free block; removed apps stay reserved until released ([`tools/lzconfig/ipam.py`](tools/lzconfig/ipam.py)).
+- **`for_each` over nested maps.** Subnet layouts per pattern, security rules per subnet role (flattened into one map), policy × subscription assignments, private endpoints per storage service, role assignments per identity.
+- **One app root, three patterns.** The same Terraform root deploys any row; the pattern, database and ingress modules switch on `count`.
+- **Tests that need no Azure account.** 35 Python tests (including a 120-app scale test), Terraform tests for each module, and CI plans **every generated app file** through the real app root with mocked providers.
+- **Least-privilege pipeline.** A read-only identity plans; a deploy identity applies only inside approved GitHub environments, and its role-assignment rights exclude Owner, User Access Administrator and RBAC Administrator.
+- **Security baseline as code** with every exception documented next to the resource: Checkov passes 131 checks with 21 skips, each with its reason ([ADR 0005](docs/adr/0005-security-baseline-and-known-gaps.md)).
+- **Supply-chain care.** Microsoft's VNet module pinned to a commit hash; Python dependencies installed with `--require-hashes`; tool versions pinned in CI.
 
 ## CI/CD pipeline
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline-dark.svg">
-  <img src="docs/images/pipeline-light.svg" alt="Pipeline: pull_request, push to main and workflow_dispatch trigger five parallel jobs (fmt, validate, test, tflint, checkov). When all pass, the plan job runs only if Azure OIDC is configured. deploy.yml is manual: choose root, plan, approval, apply." width="100%">
-</picture>
-
 | Job | What it checks | Why it matters | File |
 |---|---|---|---|
-| Format | `terraform fmt -check -recursive` | Consistent style keeps diffs small and reviews about content | [`terraform.yml`](.github/workflows/terraform.yml) |
-| Validate (×10) | `init -backend=false` + `validate` for every module and env | Catches syntax errors, wrong argument names and type errors without Azure | [`terraform.yml`](.github/workflows/terraform.yml) |
-| Test (×7) | `terraform test` with a mocked provider, per module | Proves module logic (names, tags, flags, validation) on every change | `modules/*/tests/` |
-| TFLint | Terraform rules (preset `all`) + azurerm ruleset | Finds unused declarations, missing docs and invalid Azure values that `validate` misses | [`.tflint.hcl`](.tflint.hcl) |
-| Checkov | Security and compliance scan, pinned version | Blocks public endpoints, missing NSGs, weak Key Vault settings before merge | [`terraform.yml`](.github/workflows/terraform.yml) |
-| Plan (×3) | OIDC login, `init` with remote state, `plan`, PR comment | Reviewers see exactly what will change. **Runs only when `vars.AZURE_CLIENT_ID` is set; skipped otherwise, so the workflow stays green without Azure** | [`terraform.yml`](.github/workflows/terraform.yml) |
-| Deploy (manual) | Plan, GitHub environment approval, apply the saved plan | Nothing reaches Azure without a person starting it, and prod needs a reviewer | [`deploy.yml`](.github/workflows/deploy.yml) |
+| Workbook and converter | `pytest` (35 tests, 120-app scale), `lzconfig check`, repository file checks | The generated files reviewers read are exactly what the workbook says | [`ci.yml`](.github/workflows/ci.yml) |
+| Format | `terraform fmt -check -recursive` | Small, readable diffs | [`ci.yml`](.github/workflows/ci.yml) |
+| Validate and test (×12) | `init -backend=false`, `validate`, `terraform test` per module and root; the app root is tested once **per generated app** | Every Excel row is checked by Terraform's own validation before it reaches Azure | [`ci.yml`](.github/workflows/ci.yml) |
+| TFLint | Terraform rules (preset `all`) + azurerm ruleset | Invalid SKUs, unused declarations, missing docs | [`.tflint.hcl`](.tflint.hcl) |
+| Checkov | Security scan, pinned version | Public endpoints, weak TLS, missing logs blocked before merge | [`ci.yml`](.github/workflows/ci.yml) |
+| Plan (pull requests) | Real plan of the platform or apps the PR changes, read-only identity | Reviewers see the Azure change, not only the code change. **Skipped until Azure is connected** | [`ci.yml`](.github/workflows/ci.yml) |
+| Deploy (after merge) | Platform first, then changed apps five at a time, each behind its environment's approval; manual destroy of removed apps | Only what changed is touched, and prod needs a reviewer | [`deploy.yml`](.github/workflows/deploy.yml) |
 
-Workflow defaults: `permissions: contents: read`, one run per branch with older PR runs cancelled, action versions pinned to major tags, tool versions pinned.
+Workflow defaults: `permissions: contents: read`, `id-token: write` only on jobs that sign in, one run per branch, action versions pinned to major tags, tool versions pinned.
 
 <details>
 <summary><strong>Security, governance and other considerations</strong> (by Well-Architected pillar)</summary>
 
 ### Security
 
-- No secrets in the repository or in GitHub secrets. CI uses OIDC; identifiers are stored as repository variables.
-- Read and write are separate identities. The plan app has Reader plus state access; the deploy app has Contributor and Resource Policy Contributor and can only be used inside a GitHub environment.
-- Key Vaults: Azure RBAC, purge protection, no public network access, private endpoint, audit logs.
-- NSG on every subnet, including the Bastion subnet with the rules Azure requires.
-- Azure Policy denies public IPs on network interfaces and Key Vaults without deletion protection.
-- Checkov in CI; Azure Policy in the subscription. One checks code, the other checks reality.
-- Terraform state: Entra ID auth only (shared keys disabled), no public blob access, TLS 1.2.
+- No secrets anywhere: GitHub OIDC for the pipeline, managed identities for apps, no storage keys (state and function storage have shared keys turned off), no database passwords (Entra ID-only on SQL, PostgreSQL and Cosmos DB).
+- Public network access off on every data service, Key Vault and App Service app; private endpoints with central private DNS.
+- NSG per subnet: web accepts only the WAF (or the hub), app accepts only web, data accepts only its own spoke; every subnet ends with an explicit deny of other VNet traffic.
+- Application Gateway WAF v2 in Prevention mode (OWASP 3.2); TLS 1.2 minimum everywhere.
+- VMs: no public IPs, Trusted Launch (secure boot, vTPM), encryption at host, Entra ID SSH login.
+- Azure Policy (enforce or audit-only), Microsoft cloud security benchmark in audit mode.
 
 ### Reliability
 
-- Remote state with blob-lease locking, versioning and soft delete; one state file per root.
-- Firewall and its public IP are zone-redundant (zones 1-3) when enabled; state storage is ZRS.
-- Key Vault soft delete: 90 days in platform and prod, 7 in dev.
-- `prevent_deletion_if_contains_resources` stops Terraform deleting a resource group that holds resources it does not manage.
-- `deploy.yml` never runs two deployments of the same root at once (concurrency group).
+- Prod rows: zone-redundant VM scale sets, App Service plans, Application Gateway, Azure SQL, PostgreSQL (general-purpose sizes) and Cosmos DB; at least two instances enforced by the converter.
+- One state file per app limits the blast radius of a failed apply; state storage is geo- and zone-redundant with blob versioning.
+- App Service auto-heal recycles failing workers; health probes on every load balancer and gateway.
 
 ### Cost optimization
 
-- Hourly-billed services (Azure Firewall, Azure Bastion) are off by default.
-- Subscription budget with alerts at 50, 80 and 100 % of actual spend and 100 % of forecast.
-- Mandatory `cost-centre` and `owner` tags, enforced on resource groups by policy, so every cost has an owner.
-- Log Analytics keeps 30 days (included in ingestion pricing); `daily_quota_gb` can cap ingestion.
-- dev uses smaller address ranges and the same SKUs; nothing in dev is sized for production load.
+- `trial` profile leaves out the per-hour hub services; small sizes use serverless or burstable SKUs (Azure SQL serverless auto-pauses, Cosmos DB serverless outside prod).
+- Every app has its own monthly budget with actual and forecast alerts to its owner; four tags (owner, cost-centre, environment, data-classification) are required by policy.
 
 ### Operational excellence
 
-- Every change goes through a pull request with a template and checklist.
-- Module READMEs list every input and output; ADRs record why decisions were made.
-- One naming convention for all resources, so resources can be found and queried by pattern.
-- A step-by-step runbook covers bootstrap, deploy, verify, promote and teardown.
+- Architects change a spreadsheet; reviewers read a JSON diff and a plan; the pipeline does the rest.
+- Every resource logs to one workspace; activity logs from every subscription.
+- Decisions recorded as ADRs; a zero-knowledge runbook with a What / Why / Check for each step.
 
 ### Performance efficiency
 
-- Address plan leaves room to grow: more than half of the prod `/20` is unassigned, and the dev `/22` has room for another `/24`.
-- Private endpoints keep Key Vault traffic on the Microsoft backbone instead of the internet.
-- No component in the path adds latency by default; the firewall is optional and only added when egress filtering is needed.
+- Spoke sizes `/24` to `/22` per app; the subnet layout grows with the spoke.
+- Private endpoints keep data traffic on the Microsoft network; Functions Flex Consumption scales per app up to its configured maximum.
 
 </details>
 
@@ -158,11 +135,11 @@ Workflow defaults: `permissions: contents: read`, one run per branch with older 
 
 | # | Decision | Main reason |
 |---|---|---|
-| [0001](docs/adr/0001-hub-and-spoke-vnets.md) | Hub-and-spoke VNets, not Virtual WAN | One region, two spokes; no hourly hub cost; routing visible in code |
-| [0002](docs/adr/0002-github-oidc-instead-of-secrets.md) | GitHub OIDC, not client secrets | Nothing to rotate or leak; tokens bound to repo, branch, PR or environment |
-| [0003](docs/adr/0003-one-module-per-concern.md) | One module per concern, thin env roots | dev and prod run identical code; modules are testable in isolation |
-| [0004](docs/adr/0004-built-in-azure-policy.md) | Built-in Azure Policy definitions at subscription scope | Maintained by Microsoft, understood by auditors, applies to every caller |
-| [0005](docs/adr/0005-remote-state-azure-storage.md) | Remote state in Azure Storage, one key per root | Locking, recovery, small blast radius, no storage keys |
+| [0001](docs/adr/0001-excel-workbook-as-the-source.md) | Excel workbook as the source; generated files reviewed in the PR | Architects use the tool they know; reviewers see plain JSON; IPs never move |
+| [0002](docs/adr/0002-resource-group-per-app-and-state-per-app.md) | Resource group, spoke and state per app; optional own subscription | Works on any Azure agreement; small blast radius; plans scale with change, not with app count |
+| [0003](docs/adr/0003-avm-for-the-network-plain-azurerm-elsewhere.md) | Azure Verified Module for the VNet, plain azurerm elsewhere | Microsoft-maintained networking; short, reviewable code for the rest |
+| [0004](docs/adr/0004-trial-and-production-cost-profiles.md) | Trial and production cost profiles | Same code and tests; firewall and Bastion only when they are paid for |
+| [0005](docs/adr/0005-security-baseline-and-known-gaps.md) | Security baseline and known gaps | One page for what is enforced and what is not yet done |
 
 </details>
 
@@ -171,30 +148,26 @@ Workflow defaults: `permissions: contents: read`, one run per branch with older 
 
 ```text
 .
-├── .github/
-│   ├── workflows/terraform.yml    # PR and main checks; plan when Azure OIDC is configured
-│   ├── workflows/deploy.yml       # manual plan → approval → apply
-│   └── pull_request_template.md   # checklist for every change
-├── modules/                       # reusable modules, each with README and tests/
-│   ├── naming/                    # names and mandatory tags; no resources
-│   ├── network-hub/               # hub VNet, shared subnet, private DNS, optional firewall/Bastion
-│   ├── network-spoke/             # spoke VNet, NSGs, peering both ways, optional route to firewall
-│   ├── key-vault/                 # RBAC Key Vault, private endpoint, diagnostics
-│   ├── log-analytics/             # workspace and Activity Log export
-│   ├── policy/                    # built-in Azure Policy assignments
-│   └── budget/                    # consumption budget and alerts
-├── envs/
-│   ├── platform/                  # hub, logs, platform Key Vault, policy, budget (apply first)
-│   ├── dev/                       # dev spoke and Key Vault
-│   └── prod/                      # prod spoke and Key Vault (larger ranges, longer retention)
-├── docs/
-│   ├── RUNBOOK.md                 # deploy from scratch in Azure Cloud Shell
-│   ├── adr/                       # architecture decision records
-│   ├── diagrams/build_diagrams.py # generates the SVGs
-│   └── images/                    # animated SVG diagrams, dark and light
-├── .tflint.hcl                    # TFLint rules
-├── .editorconfig
-└── CONTRIBUTING.md                # local checks and conventions
+├── config/
+│   ├── landing-zone.xlsx          # the workbook architects fill in
+│   ├── ipam.lock.json             # every IP range ever handed out
+│   └── generated/                 # platform.tfvars.json + apps/<app>-<env>.tfvars.json
+├── tools/lzconfig/                # converter: workbook, validation, IP allocation, rendering, CLI
+├── tests/                         # pytest: rules, CI check, 120-app scale test
+├── bootstrap/                     # one-time: state storage + GitHub OIDC identities
+├── platform/                      # management, hub, governance (deployed once)
+├── application/                   # one app landing zone (deployed once per row)
+├── modules/
+│   ├── naming/                    # names for every resource; no resources
+│   ├── governance/                # built-in Azure Policy assignments
+│   ├── hub/                       # hub VNet (AVM), firewall, Bastion, private DNS
+│   ├── spoke/                     # spoke VNet (AVM), NSGs from nested maps, routes, peering, DNS links
+│   ├── database/                  # Azure SQL, PostgreSQL or Cosmos DB with private endpoint
+│   ├── ingress/                   # Application Gateway WAF v2
+│   └── pattern-iaas, pattern-paas, pattern-serverless/
+├── docs/                          # RUNBOOK.md, adr/, diagrams/build_diagrams.py, images/
+├── scripts/check_files.py         # repository limits, links, wording, SVG rules
+└── .github/workflows/             # ci.yml (checks, PR plans), deploy.yml (apply, destroy)
 ```
 
 </details>
@@ -202,17 +175,9 @@ Workflow defaults: `permissions: contents: read`, one run per branch with older 
 <details>
 <summary><strong>Deploy it yourself</strong></summary>
 
-The full guide is [docs/RUNBOOK.md](docs/RUNBOOK.md). It uses Azure Cloud Shell, so nothing needs to be installed locally. Short version, after creating the state storage account (runbook step 4):
+Follow [docs/RUNBOOK.md](docs/RUNBOOK.md). In short: register providers, fill the Platform and Apps sheets, `python -m tools.lzconfig generate`, run `bootstrap/` once from your computer, add the seven repository variables it prints, create four GitHub environments, and push. The pipeline does everything after that.
 
-```bash
-cd envs/platform && cp terraform.tfvars.example terraform.tfvars   # fill in owner, cost_centre, emails
-terraform init -backend-config="resource_group_name=<rg>" -backend-config="storage_account_name=<account>" \
-  -backend-config="container_name=tfstate" -backend-config="key=platform.tfstate"
-terraform plan -out=tfplan && terraform apply tfplan
-cd ../dev && cp terraform.tfvars.example terraform.tfvars          # then the same init (key=dev.tfstate), plan, apply
-```
-
-This creates billed resources. Read the cost warning in the runbook and run the teardown step when you are done.
+This creates billed resources. Read the cost warning in the runbook and its clean-up section.
 
 </details>
 
@@ -221,23 +186,19 @@ This creates billed resources. Read the cost warning in the runbook and run the 
 
 **Limitations**
 
-- **Not deployed by this repository's CI.** CI proves the code is well-formed, tested and scanned. The plan job and `deploy.yml` are written and lint-clean but only run once Azure OIDC variables are set (runbook steps 9-10).
-- **The runbook has not been executed by CI.** Commands follow current `az`, `terraform` and `gh` syntax; report anything that has changed.
-- **Single subscription.** platform, dev and prod share one subscription, separated by resource groups and VNets. Real separation would use one subscription per environment under a management group.
-- **Firewall off by default.** Without it there is no central egress filtering or inspection of outbound traffic.
-- **GitHub-hosted runners are outside the VNet.** Key Vault public access is disabled, so anything that needs the vault's data plane (secrets, keys) cannot run from a hosted runner.
-- **azurerm 4.x.** The code targets the last 4.x line (`~> 4.81`). azurerm 5.0 is available and is a planned upgrade after reading its upgrade guide.
-- **Provider lock files are generated on first init** and should be committed for the env roots (runbook step 10).
+- **Not deployed by this repository's CI.** CI validates, tests, scans and mock-plans every app; the Azure plan and deploy jobs run once the repository variables are set.
+- **HTTP listener on Application Gateway** until a certificate is added (runbook Part E).
+- **Database users for app identities** in Azure SQL and PostgreSQL are one SQL statement each, run by an admin (runbook Part C).
+- **GitHub-hosted runners are outside the network**, so the pipeline cannot write Key Vault secrets.
+- **One region.** A second region needs a second hub and a region column in the workbook.
+- **azurerm 4.x.** azurerm 5.0 is a planned upgrade after reading its upgrade guide.
 
 **Next steps**
 
-- Move policy assignments to a management group, and give platform, dev and prod their own subscriptions.
-- Add a tag-inheritance Modify policy (needs a managed identity and role assignment).
-- Self-hosted runners (or Azure DevOps managed pools) inside the hub for data-plane operations.
-- Drift detection: a scheduled `terraform plan -detailed-exitcode` that opens an issue when Azure differs from code.
-- Publish modules with version tags so roots can upgrade independently.
-
-**At 10× scale** (for example 20 product teams): one subscription per team and environment created by a subscription-vending module, policy at management group level, Virtual WAN or Azure Virtual Network Manager instead of hand-made peering, modules in a private registry with semantic versions, and a platform team that owns `modules/` while product teams own their env roots.
+- Subscription vending (needs an EA/MCA billing role) for apps that want their own subscription automatically.
+- Azure Virtual Network Manager for peering beyond 500 spokes per hub, and IPAM pools instead of the lock file.
+- Self-hosted runners in the hub for data-plane operations; drift detection with a scheduled plan.
+- Azure Firewall Premium (IDPS, TLS inspection) for regulated workloads.
 
 </details>
 
